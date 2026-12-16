@@ -1,0 +1,8 @@
+.local/
+**/.mcp.json
+**/.claude/
+**/.env
+**/.env.*
+**/*.tmp
+godot/addons/godot_mcp/
+**/*.blend1
