@@ -1,0 +1,10 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://world/kit/kit_cavern.gd" id="1_vjco6"]
+
+[node name="Hugecavern" type="MeshInstance3D"]
+script = ExtResource("1_vjco6")
+width = 12
+depth = 12
+height = 26
+look = 2

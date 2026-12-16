@@ -1,0 +1,11 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://world/kit/kit_room.gd" id="1_2pst2"]
+
+[node name="Deepshaft" type="MeshInstance3D"]
+script = ExtResource("1_2pst2")
+width = 8
+depth = 16
+height = 28
+pit_cells = 12
+look = 6

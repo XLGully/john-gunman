@@ -1,0 +1,226 @@
+[gd_scene load_steps=17 format=3]
+
+[ext_resource type="Script" path="res://world/kit/kit_section.gd" id="1_e4xws"]
+[ext_resource type="PackedScene" path="res://world/kit/pieces/tunnel.tscn" id="2_jni8q"]
+[ext_resource type="PackedScene" path="res://world/kit/pieces/player_start.tscn" id="3_i2dj2"]
+[ext_resource type="PackedScene" path="res://world/kit/pieces/shaft.tscn" id="4_rht1v"]
+[ext_resource type="PackedScene" path="res://world/kit/pieces/long_rope_gap.tscn" id="5_j3g3l"]
+[ext_resource type="PackedScene" path="res://world/kit/pieces/gantry.tscn" id="6_mv2t2"]
+[ext_resource type="PackedScene" path="res://world/kit/pieces/railing.tscn" id="7_y5mgv"]
+[ext_resource type="PackedScene" path="res://world/kit/pieces/stairs.tscn" id="8_8ftbe"]
+[ext_resource type="PackedScene" path="res://world/kit/pieces/ledge_door.tscn" id="9_hcler"]
+[ext_resource type="PackedScene" path="res://world/kit/pieces/checkpoint.tscn" id="10_dkgmw"]
+[ext_resource type="PackedScene" path="res://world/kit/pieces/wave_zone.tscn" id="11_dqct7"]
+[ext_resource type="PackedScene" path="res://world/kit/pieces/enemy_door.tscn" id="12_88b2r"]
+[ext_resource type="PackedScene" path="res://world/kit/pieces/element_cell.tscn" id="13_atffj"]
+[ext_resource type="PackedScene" path="res://world/kit/pieces/blast_door.tscn" id="14_hoie3"]
+[ext_resource type="PackedScene" path="res://world/kit/pieces/section_in.tscn" id="15_v1vrk"]
+[ext_resource type="PackedScene" path="res://world/kit/pieces/section_out.tscn" id="16_dg5ag"]
+
+[node name="10Magnetshaft" type="Node3D"]
+script = ExtResource("1_e4xws")
+title = "10: Magnet shaft"
+intro_text = "Swing. Grind. Swing. The floor is a rumour."
+
+[node name="Tunnel" parent="." instance=ExtResource("2_jni8q")]
+cells = 2
+look = 6
+
+[node name="Playerstart" parent="." instance=ExtResource("3_i2dj2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -3)
+
+[node name="Deepshaft" parent="." instance=ExtResource("4_rht1v")]
+transform = Transform3D(1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, 1, 0, 0, -8)
+depth = 22
+pit_cells = 18
+
+[node name="Longropegap" parent="." instance=ExtResource("5_j3g3l")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, -16)
+hanger = 7.0
+look = 6
+
+[node name="Gantry" parent="." instance=ExtResource("6_mv2t2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, -28)
+cells = 2
+width = 2
+rails_ends = false
+look = 6
+
+[node name="Longropegap2" parent="." instance=ExtResource("5_j3g3l")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -4, 0, -32)
+hanger = 7.0
+look = 6
+
+[node name="Gantry2" parent="." instance=ExtResource("6_mv2t2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0, -28)
+cells = 2
+width = 2
+rails_left = false
+rails_ends = false
+look = 6
+
+[node name="Grindrail" parent="." instance=ExtResource("7_y5mgv")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0, -35)
+cells = 5
+rise = -4
+
+[node name="Gantry3" parent="." instance=ExtResource("6_mv2t2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, -4, -56)
+cells = 2
+width = 2
+rails_left = false
+rails_ends = false
+look = 6
+
+[node name="Longropegap3" parent="." instance=ExtResource("5_j3g3l")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 8, -4, -60)
+hook_height = 22.0
+hanger = 9.0
+look = 6
+
+[node name="Gantry4" parent="." instance=ExtResource("6_mv2t2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, -4, -56)
+cells = 2
+width = 2
+rails_right = false
+look = 6
+
+[node name="Stairs" parent="." instance=ExtResource("8_8ftbe")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, -4, -64)
+look = 6
+
+[node name="Gantry5" parent="." instance=ExtResource("6_mv2t2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 0, -72)
+cells = 1
+look = 6
+
+[node name="Longropegap4" parent="." instance=ExtResource("5_j3g3l")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 0, -76)
+hanger = 7.0
+look = 6
+
+[node name="Gantry6" parent="." instance=ExtResource("6_mv2t2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 8, -12)
+look = 6
+
+[node name="Ledgedoor" parent="." instance=ExtResource("9_hcler")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -16, 8, -18)
+
+[node name="Gantry7" parent="." instance=ExtResource("6_mv2t2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 6, -18)
+look = 6
+
+[node name="Ledgedoor2" parent="." instance=ExtResource("9_hcler")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 16, 6, -24)
+
+[node name="Gantry8" parent="." instance=ExtResource("6_mv2t2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 6, -36)
+look = 6
+
+[node name="Ledgedoor3" parent="." instance=ExtResource("9_hcler")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -16, 6, -42)
+
+[node name="Gantry9" parent="." instance=ExtResource("6_mv2t2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 10, -36)
+look = 6
+
+[node name="Ledgedoor4" parent="." instance=ExtResource("9_hcler")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 16, 10, -42)
+
+[node name="Gantry10" parent="." instance=ExtResource("6_mv2t2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 4, -62)
+look = 6
+
+[node name="Ledgedoor5" parent="." instance=ExtResource("9_hcler")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -16, 4, -68)
+section = 2
+
+[node name="Gantry11" parent="." instance=ExtResource("6_mv2t2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 4, -62)
+look = 6
+
+[node name="Ledgedoor6" parent="." instance=ExtResource("9_hcler")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 16, 4, -68)
+section = 2
+
+[node name="Gantry12" parent="." instance=ExtResource("6_mv2t2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 8, -72)
+look = 6
+
+[node name="Ledgedoor7" parent="." instance=ExtResource("9_hcler")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 16, 8, -78)
+section = 2
+
+[node name="Gantry13" parent="." instance=ExtResource("6_mv2t2")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -16, 12, -48)
+cells = 8
+look = 6
+
+[node name="Ledgedoor8" parent="." instance=ExtResource("9_hcler")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -16, 12, -48)
+
+[node name="Ledgedoor9" parent="." instance=ExtResource("9_hcler")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 16, 12, -48)
+
+[node name="Gantry14" parent="." instance=ExtResource("6_mv2t2")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -16, 8, -84)
+cells = 8
+look = 6
+
+[node name="Ledgedoor10" parent="." instance=ExtResource("9_hcler")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -16, 8, -84)
+section = 2
+
+[node name="Ledgedoor11" parent="." instance=ExtResource("9_hcler")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 16, 8, -84)
+section = 2
+
+[node name="Checkpoint" parent="." instance=ExtResource("10_dkgmw")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 0, -13)
+
+[node name="Fightzone" parent="." instance=ExtResource("11_dqct7")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -11)
+zone_name = "MAGNET SHAFT"
+henchmen = PackedInt32Array(14, 18)
+zone_size = Vector3(32, 4, 4)
+
+[node name="Checkpoint2" parent="." instance=ExtResource("10_dkgmw")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 12, -4, -60)
+section = 2
+
+[node name="Fightzone2" parent="." instance=ExtResource("11_dqct7")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -6, -74)
+section = 2
+zone_name = "THE FAR SIDE"
+henchmen = PackedInt32Array(16, 20)
+captains = PackedInt32Array(1, 1)
+zone_size = Vector3(32, 14, 44)
+
+[node name="Enemydoor" parent="." instance=ExtResource("12_88b2r")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -10, 0, -96)
+section = 2
+
+[node name="Enemydoor2" parent="." instance=ExtResource("12_88b2r")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 10, 0, -96)
+section = 2
+
+[node name="Elementcell" parent="." instance=ExtResource("13_atffj")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 0, -30)
+
+[node name="Elementcell2" parent="." instance=ExtResource("13_atffj")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, -94)
+
+[node name="Blastdoor" parent="." instance=ExtResource("14_hoie3")]
+transform = Transform3D(1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, 1, -7.693205e-06, 0, -96)
+section = 2
+
+[node name="Tunnel2" parent="." instance=ExtResource("2_jni8q")]
+transform = Transform3D(1, 0, 1.7484555e-07, 0, 1, 0, -1.7484555e-07, 0, 1, -7.693205e-06, 0, -96)
+cells = 2
+look = 6
+
+[node name="Sectionin" parent="." instance=ExtResource("15_v1vrk")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
+
+[node name="Sectionout" parent="." instance=ExtResource("16_dg5ag")]
+transform = Transform3D(1, 0, 1.7484555e-07, 0, 1, 0, -1.7484555e-07, 0, 1, -9.091969e-06, 0, -104)

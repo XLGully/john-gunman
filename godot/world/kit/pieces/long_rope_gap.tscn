@@ -1,0 +1,9 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://world/kit/kit_rope.gd" id="1_6mdpu"]
+
+[node name="Longropegap" type="MeshInstance3D"]
+script = ExtResource("1_6mdpu")
+gap = true
+gap_cells = 3
+hook_height = 20.0

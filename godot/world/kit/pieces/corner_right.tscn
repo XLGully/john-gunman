@@ -1,0 +1,8 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://world/kit/kit_junction.gd" id="1_r4uq4"]
+
+[node name="Cornerright" type="MeshInstance3D"]
+script = ExtResource("1_r4uq4")
+exit_ahead = false
+exit_left = false

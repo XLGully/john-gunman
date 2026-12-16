@@ -1,0 +1,35 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://world/kit/kit_section.gd" id="1_6pg3x"]
+[ext_resource type="PackedScene" path="res://world/kit/levels/01_cern_entrance.tscn" id="2_4y5sn"]
+[ext_resource type="PackedScene" path="res://world/kit/levels/02_metro.tscn" id="3_blsqb"]
+[ext_resource type="PackedScene" path="res://world/kit/levels/03_laser_lab.tscn" id="4_7odys"]
+[ext_resource type="PackedScene" path="res://world/kit/levels/04_gangways.tscn" id="5_qokqw"]
+[ext_resource type="PackedScene" path="res://world/kit/levels/05_grind_down.tscn" id="6_m1l1n"]
+[ext_resource type="PackedScene" path="res://world/kit/levels/06_hollow_mountain.tscn" id="7_fg5hc"]
+[ext_resource type="PackedScene" path="res://world/kit/levels/07_collider_chamber.tscn" id="8_d2p7l"]
+
+[node name="8Fullrun(allsectionsjoined)" type="Node3D"]
+script = ExtResource("1_6pg3x")
+title = "8: Full run (all sections joined)"
+intro_text = "From the front door to the beam. Try to look good doing it."
+
+[node name="1CERNentrance" parent="." instance=ExtResource("2_4y5sn")]
+
+[node name="2Undergroundmetro" parent="." instance=ExtResource("3_blsqb")]
+transform = Transform3D(1, 0, 4.371139e-07, 0, 1, 0, -4.371139e-07, 0, 1, -1.4337335e-05, 0, -100)
+
+[node name="3Laserlab" parent="." instance=ExtResource("4_7odys")]
+transform = Transform3D(-1.0490734e-06, 0, 1, 0, 1, 0, -1, 0, -1.0490734e-06, -64.00005, 0, -163.99995)
+
+[node name="4Gangwaysandropes" parent="." instance=ExtResource("5_qokqw")]
+transform = Transform3D(-1.6610328e-06, 0, 1, 0, 1, 0, -1, 0, -1.6610328e-06, -204.00006, 0, -163.99977)
+
+[node name="5Grinddown" parent="." instance=ExtResource("6_m1l1n")]
+transform = Transform3D(-1.9233012e-06, 0, 1, 0, 1, 0, -1, 0, -1.9233012e-06, -272.00006, 0, -163.99966)
+
+[node name="6Thehollowmountain" parent="." instance=ExtResource("7_fg5hc")]
+transform = Transform3D(-2.360415e-06, 0, 1, 0, 1, 0, -1, 0, -2.360415e-06, -400.00006, -16, -163.9994)
+
+[node name="7Colliderchamber(boss)" parent="." instance=ExtResource("8_d2p7l")]
+transform = Transform3D(1, 0, 2.9723744e-06, 0, 1, 0, -2.9723744e-06, 0, 1, -448.00027, -16, -243.9993)

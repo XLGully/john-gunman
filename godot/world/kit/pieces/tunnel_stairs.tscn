@@ -1,0 +1,9 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://world/kit/kit_stairs.gd" id="1_n6g0b"]
+
+[node name="Stairstunnel" type="MeshInstance3D"]
+script = ExtResource("1_n6g0b")
+units = 4
+down = true
+enclosed = true

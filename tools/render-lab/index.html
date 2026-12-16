@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rendering lab</title>
+<meta name="claude:search" content="A live 3D rendering lab for an 80s action co-op shooter. One tunnel firefight with a hero hip-firing a belt-fed machine gun at ragdolling henchmen, switchable between 19 real-time rendering styles such as cel-shaded, 80s cartoon, PS1, C64 dither, VHS, arcade CRT, comic halftone, neon vector and thermal. Each style lists how to rebuild it in the Godot engine. Also called a shader gallery or art-direction lookbook.">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#16111a;--panel:#221a28;--line:#3b2f44;--ink:#f3ead7;--dim:#bcaebf;--hot:#ff5a36;--cool:#3fd0c9}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Bungee,Impact,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--cool);outline-offset:2px}
+code{font-size:.92em;color:var(--cool);overflow-wrap:anywhere}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>header{padding:28px 0 18px}header h1{font-size:clamp(32px,6vw,52px);color:var(--hot)}header p{max-width:68ch;color:var(--dim);margin:8px 0 0;font-size:17px}</style>
+<header class="wrap"><h1>Rendering lab</h1><p>One tunnel firefight, nineteen ways to draw it. Every look below is a real-time shader running on this page, with the recipe to rebuild it in Godot.</p></header>
+
+<style>
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+@media(max-width:960px){.stage{grid-template-columns:minmax(0,1fr)}}
+.view{position:relative;background:#000;border:2px solid var(--line);border-radius:6px;overflow:hidden}
+#c{display:block;width:100%;height:auto;aspect-ratio:16/9;touch-action:none;cursor:grab}
+#msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;color:var(--dim)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.bar button{min-height:44px;padding:0 14px;border-radius:6px;background:var(--panel);border:1px solid var(--line)}
+.bar button[aria-pressed=true]{background:var(--cool);color:#0b1a1a;border-color:var(--cool)}
+.bar .sep{flex:1}
+.info{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:18px}
+.info .grp{color:var(--cool);font-size:14px;margin-bottom:6px}
+.info h2{font-size:26px;color:var(--hot)}
+.info .look{font-size:17px;margin:12px 0 8px}
+.info .how{color:var(--dim);font-size:15px;margin:0}
+.info h3{font-size:14px;margin:16px 0 8px}
+.info ol{margin:0;padding-left:20px;font-size:15px;color:var(--dim)}
+.info li{margin-bottom:6px}
+.meter{display:grid;grid-template-columns:10em minmax(0,1fr);align-items:center;gap:8px;font-size:14px;margin-top:8px}
+.meter span{display:flex;gap:4px}.meter i{height:10px;flex:1;border-radius:2px;background:var(--line)}.meter i.on{background:var(--hot)}
+</style>
+<section class="wrap stage">
+  <div>
+    <div class="view"><canvas id="c" width="960" height="540" aria-label="Live 3D firefight scene in the selected rendering style"></canvas><div id="msg">Loading the renderer…</div></div>
+    <div class="bar" id="cams"></div>
+  </div>
+  <aside class="info" id="info" aria-live="polite"></aside>
+</section>
+
+<style>
+.picker h2{font-size:17px;color:var(--cool);margin:22px 0 8px}
+.modes{display:flex;flex-wrap:wrap;gap:8px}
+.modes button{min-height:44px;padding:0 14px;border-radius:6px;background:var(--panel);border:1px solid var(--line);font-family:Bungee,Impact,sans-serif;font-size:13px;letter-spacing:.3px}
+.modes button[aria-pressed=true]{background:var(--hot);border-color:var(--hot);color:#1a0d08}
+</style>
+<section class="wrap picker" id="picker"></section>
+
+<style>
+.sheet{margin-top:40px;margin-bottom:40px}
+.sheet h2{font-size:26px;color:var(--hot)}
+.sheet p{color:var(--dim);margin:8px 0 14px;max-width:68ch}
+#go{min-height:44px;padding:0 18px;border-radius:6px;background:var(--cool);color:#0b1a1a;border:0;font-family:Bungee,Impact,sans-serif}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-top:16px}
+.grid button{padding:0;background:var(--panel);border:1px solid var(--line);border-radius:6px;overflow:hidden;text-align:left}
+.grid img{display:block;width:100%;aspect-ratio:16/9}
+.grid span{display:block;padding:8px 10px;font-family:Bungee,Impact,sans-serif;font-size:12px}
+footer{color:var(--dim);font-size:14px;padding-bottom:36px}
+</style>
+<section class="wrap sheet"><h2>Contact sheet</h2><p>Freeze one moment and render it in all nineteen styles, side by side. Click any frame to jump to that look.</p><button id="go">Render all 19</button><div class="grid" id="grid"></div></section>
+<footer class="wrap">Drag the scene to orbit; use the mouse wheel to zoom. The hero and henchmen are mid-detail stand-ins sculpted from primitives, detailed enough to judge how each style treats skin, cloth and metal.</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const msg=$('#msg');
+
+const MODES=[
+{id:'film',g:'Film & paint',name:'80s Action Film',mat:'std',fx:'film',fog:0x2a211c,
+ look:'A practical-effects shootout on 35mm: warm haze, film grain, anamorphic flare streaks off every muzzle flash.',
+ how:'Standard PBR shading, then one post pass for grain, vignette, a warm grade and horizontal light streaks.',
+ godot:['<code>StandardMaterial3D</code> everywhere; WorldEnvironment with Filmic tonemap and Glow on.','Full-screen ColorRect on a CanvasLayer running a <code>canvas_item</code> shader that reads <code>hint_screen_texture</code> for grain, vignette and grade.','Anamorphic streaks: sample bright pixels along X in the same shader.'],eff:2,read:2,e80:3},
+{id:'airbrush',g:'Film & paint',name:'Airbrush Poster',mat:'std',fx:'airbrush',fog:0x1f2a33,
+ look:'The painted one-sheet come alive: glowing skin, teal shadows, orange highlights, soft bloom on everything.',
+ how:'PBR render, then the Orton effect (a blurred copy screen-blended over the original) and a teal-orange grade.',
+ godot:['WorldEnvironment glow with a high bloom value and additive blend.','Post shader: blur the screen texture and screen-blend it back over itself.','Teal-orange through a 3D LUT in the WorldEnvironment colour correction.'],eff:2,read:2,e80:3},
+{id:'painted',g:'Film & paint',name:'Pulp Painting',mat:'std',fx:'painted',res:[960,540],fog:0x2a2420,
+ look:'A paperback-cover oil painting in motion: brush clumps instead of pixels, edges still crisp.',
+ how:'A Kuwahara filter averages each pixel from its calmest neighbourhood, which flattens areas into strokes.',
+ godot:['Kuwahara post shader on the screen texture (four quadrants, pick the lowest variance).','Run it in a half-resolution SubViewport if it gets heavy at 4K.','Overlay a canvas texture at low opacity.'],eff:2,read:1,e80:2},
+{id:'toy',g:'Film & paint',name:'Toy Commercial',mat:'toy',fx:'toy',fog:0x2b2731,ff:70,
+ look:'Glossy action figures in a plastic playset, shot macro for a Saturday-morning TV ad.',
+ how:'Low-roughness, extra-saturated plastic materials and a tilt-shift blur at the top and bottom of frame.',
+ godot:['<code>StandardMaterial3D</code>: roughness about 0.3, clearcoat on, saturated albedo.','Tilt-shift from CameraAttributesPractical depth-of-field, or a post blur weighted by screen Y.','Pairs with stiff, poseable animation and no blood at all.'],eff:1,read:3,e80:3},
+{id:'cel',g:'Cartoon & ink',name:'Cel-Shaded 3D',mat:'toon3',ol:.4,fx:'none',fog:0x232a35,
+ look:'Clean toon bands and ink outlines, the modern route taken by Borderlands and Hi-Fi Rush.',
+ how:'Lighting snapped to three bands by a ramp, plus inverted-hull outlines.',
+ godot:['Spatial shader with <code>render_mode diffuse_toon, specular_toon</code>, or a custom <code>light()</code> reading a ramp texture.','Outline: a Next Pass material with <code>cull_front</code>, <code>unshaded</code> and <code>VERTEX += NORMAL * width</code>.','Or a Sobel outline on depth and normals in a full-screen quad for even line weight.'],eff:2,read:3,e80:2},
+{id:'cartoon',g:'Cartoon & ink',name:'80s Saturday Cartoon',mat:'toon2',ol:.75,olc:0x1a0e0a,fx:'cartoon',step:12,fog:0x3a3142,
+ look:'Hand-inked TV animation: flat colour, one hard shadow, thick lines and choppy 12fps motion.',
+ how:'Two-band toon, heavy outlines, animation advanced in 1/12 s steps, and a faded broadcast grade.',
+ godot:['Two-step ramp in <code>light()</code>, thick inverted-hull outline.','Step the animation: advance AnimationPlayer in 1/12 s ticks from a script while rendering stays at full rate.','Post: slight blur, warm fade and paper grain.'],eff:2,read:3,e80:3},
+{id:'comic',g:'Cartoon & ink',name:'Comic Halftone',mat:'toon3',ol:.55,fx:'halftone',fog:0x2a2a33,
+ look:'A four-colour newsprint panel with ben-day dots filling the shadows and bold keylines.',
+ how:'Toon render with outlines, then posterize and screen-space halftone dots sized by darkness.',
+ godot:['Toon material and outline as in Cel-Shaded 3D.','Post shader: rotate <code>SCREEN_UV</code> 45°, dot = <code>length(fract(uv * cells) - 0.5)</code> against a radius from luminance.','Multiply everything by a paper colour.'],eff:2,read:2,e80:3},
+{id:'roto',g:'Cartoon & ink',name:'Rotoscope Sketch',mat:'gouraud',fx:'roto',step:8,fog:0x9a948a,fn:6,ff:40,
+ look:'Pencil linework over a pale wash, boiling on 8s like a mid-80s music video.',
+ how:'Sobel edge detection drawn as graphite over a light colour wash, with the lines jittered every eighth of a second.',
+ godot:['Post shader: Sobel on the screen texture, or on depth and normals for cleaner lines.','Jitter the sample UVs once per 1/8 s step for hand-drawn boil.','Multiply over a paper texture.'],eff:2,read:1,e80:3},
+{id:'noir',g:'Cartoon & ink',name:'Noir Ink',mat:'std',fx:'noir',fog:0x101010,
+ look:'Hard black and white. Only the henchmen\'s yellow suits and the muzzle fire get colour.',
+ how:'A high-contrast luminance threshold, with saturated warm pixels let through as the accent.',
+ godot:['Post shader: <code>smoothstep</code> threshold on luminance.','Keep pixels whose saturation and hue fall in the warm band; everything else goes mono.','Strong readability: enemies are literally the only colour on screen.'],eff:1,read:3,e80:1},
+{id:'psx',g:'Retro hardware',name:'PS1 Low-Poly',mat:'psx',res:[320,180],filter:'nearest',fx:'psx',fog:0x15131a,fn:4,ff:30,
+ look:'1997 in a box: wobbling vertices, crunchy 320×180 pixels and 15-bit colour dither.',
+ how:'Vertex positions snapped to a coarse screen grid, a low-resolution render, and 5-bit-per-channel ordered dither.',
+ godot:['SubViewport at 320×180 with Nearest filtering, stretched to the window.','Spatial shader: snap <code>POSITION.xy / POSITION.w</code> to a grid in <code>vertex()</code> for the wobble.','Post: Bayer 4×4 dither, then quantize to 31 levels per channel.'],eff:2,read:2,e80:2},
+{id:'n64',g:'Retro hardware',name:'N64 Smear',mat:'gouraud',res:[320,180],fx:'n64',fog:0x3b4250,fn:3,ff:26,
+ look:'Soft, foggy, slightly blurry 64-bit 3D, as if the lens had vaseline on it.',
+ how:'Per-vertex lighting, a low-resolution bilinear upscale, a light blur and dither, and thick fog.',
+ godot:['SubViewport at 320×180 with Linear filtering.','<code>render_mode vertex_lighting</code> and heavy distance fog.','A light blur and dither post pass.'],eff:1,read:2,e80:1},
+{id:'pixel',g:'Retro hardware',name:'16-bit Pixel 3D',mat:'toon3',ol:.5,res:[320,180],filter:'nearest',fx:'pixel',fog:0x1b1c2c,
+ look:'3D models that read like hand-placed sprites: chunky pixels, few colours, one-pixel outlines.',
+ how:'Toon shading and outlines rendered at 320×180, nearest-neighbour upscale, posterized colour.',
+ godot:['SubViewport at 320×180, Nearest filtering, integer scaling.','Snap camera movement to the texel grid to stop shimmering.','Toon ramp and outline; posterize in post.'],eff:2,read:2,e80:2},
+{id:'c64',g:'Retro hardware',name:'C64 Dither',mat:'flat',res:[160,180],filter:'nearest',fx:'pal',fog:0x352879,fn:4,ff:34,
+ look:'A 1985 home-computer loading screen: 16 fixed colours, fat wide pixels, checkerboard dither.',
+ how:'Rendered at 160×180 for 2:1 pixels, then every pixel ordered-dithered to the nearest of the 16 C64 colours.',
+ godot:['SubViewport at 160×180 stretched to 16:9 gives the wide pixels.','Post: add a Bayer offset, then find the nearest match in a <code>uniform vec3 palette[16]</code>.','Swap the palette array for EGA, ZX Spectrum or CGA looks.'],eff:2,read:1,e80:3},
+{id:'gb',g:'Retro hardware',name:'Handheld 4-Shade',mat:'flat',res:[160,90],filter:'nearest',fx:'gb',fog:0x202020,
+ look:'Pea-soup green in four shades, like the original Game Boy screen.',
+ how:'Luminance plus ordered dither, mapped to four greens.',
+ godot:['Same pipeline as C64 Dither with a four-colour palette.','Map luminance plus a Bayer offset to an index from 0 to 3.','Works well as an unlockable retro mode.'],eff:1,read:1,e80:2},
+{id:'vhs',g:'Screens & signal',name:'VHS Tape',mat:'std',res:[480,270],fx:'vhs',fog:0x2a211c,
+ look:'A third-generation rental copy: colour bleed, tracking jitter and head-switch noise along the bottom.',
+ how:'Horizontal blur, red and blue channels offset, a rolling tracking band, noise and faint scanlines.',
+ godot:['Post shader with <code>TIME</code>: offset UV.x inside a rolling band for tracking errors.','Sample red and blue with horizontal offsets for chroma bleed, and blur along X.','Add noise and a noisy strip at the bottom edge.'],eff:1,read:2,e80:3},
+{id:'crt',g:'Screens & signal',name:'Arcade CRT',mat:'toon3',ol:.5,res:[320,180],filter:'nearest',fx:'crt',fog:0x1b1730,
+ look:'A cabinet monitor: curved glass, glowing scanlines and an RGB phosphor mask.',
+ how:'A low-resolution toon render shown through barrel distortion, per-row scanlines, an aperture mask and bloom.',
+ godot:['Low-resolution SubViewport feeding a post shader.','Barrel-distort the UVs, <code>sin()</code> scanlines per source row, and an RGB mask from <code>FRAGCOORD.x</code>.','WorldEnvironment glow for the phosphor bloom.'],eff:1,read:2,e80:3},
+{id:'neon',g:'Screens & signal',name:'Neon Vector',mat:'wire',fx:'neon',fog:0x000000,fn:4,ff:44,
+ look:'Hidden-line vector graphics glowing on black, like an early-80s vector arcade cabinet.',
+ how:'Black occluder meshes plus edge lines in a colour per faction, with a wide bloom.',
+ godot:['Unshaded black material plus an edges pass, either a barycentric wireframe shader or <code>render_mode wireframe</code> on a duplicate mesh.','Emissive colour per faction: hero cyan, henchmen yellow, world magenta.','WorldEnvironment glow at high intensity.'],eff:2,read:2,e80:3},
+{id:'synth',g:'Screens & signal',name:'Synthwave Grade',mat:'std',fx:'synth',fog:0x2a0b3a,
+ look:'Everything remapped to a sunset: deep purple shadows, hot pink mid-tones, gold highlights.',
+ how:'A luminance gradient map over a normal render, plus bloom and faint scanlines.',
+ godot:['Post shader: sample a GradientTexture1D by luminance.','Mix a little of the original colour back in so materials still read.','Glow on, faint scanlines.'],eff:1,read:2,e80:3},
+{id:'thermal',g:'Screens & signal',name:'Thermal Optics',mat:'heat',fx:'thermal',fog:0x000000,fn:10,ff:45,
+ look:'The gun\'s FLIR sight. The LHC magnets are cryogenically cooled, so they read ice-black.',
+ how:'Every material gets a heat value and renders in grayscale, then an ironbow palette maps heat to colour.',
+ godot:['<code>instance uniform float heat</code> on a shared shader, rendered as grayscale.','Post: gradient-map luminance through an ironbow ramp and add sensor noise.','Works as an optic power-up, not only as a whole-game look.'],eff:2,read:3,e80:1}
+];
+
+const main=()=>{
+const T=THREE,W=960,H=540,cv=$('#c');
+const R=new T.WebGLRenderer({canvas:cv,antialias:false,preserveDrawingBuffer:true});
+R.setPixelRatio(1);R.setSize(W,H,false);
+const S=new T.Scene(),cam=new T.PerspectiveCamera(48,W/H,.05,140);
+S.fog=new T.Fog(0x1c1a1f,7,46);
+
+const C={skin:0xc98a5a,hair:0xf3d26a,shades:0x0d0d10,pants:0x3d4a2b,boot:0x2a2018,belt:0x2b231c,brass:0xd0a24a,gun:0x2a2b30,steel:0x5a5d64,
+ hench:0xf2c31a,visor:0x1c1c22,hdark:0x2a2a30,rifle:0x232326,
+ wall:0x4c5563,floor:0x383d46,magnet:0x1e6bd6,band:0x163f80,pipe:0x7c8592,red:0xb0322e,rib:0x5c6573,hazard:0xe8c21a,door:0x15171b,tray:0x6b717b,
+ lamp:0xffd9a3,redlamp:0xff3020};
+const HEAT={skin:.84,hair:.72,shades:.55,pants:.62,boot:.45,belt:.5,brass:.72,gun:.86,steel:.95,hench:.74,visor:.6,hdark:.5,rifle:.55,
+ wall:.17,floor:.13,magnet:0,band:.02,pipe:.3,red:.45,rib:.2,hazard:.15,door:.1,tray:.22,lamp:.55,redlamp:.6};
+const EM=new Set(['lamp','redlamp']);
+const HERO=new Set(['skin','hair','shades','pants','boot','belt','brass','gun','steel']);
+const HEN=new Set(['hench','visor','hdark','rifle']);
+const NE=k=>HERO.has(k)?0x2ef2ff:HEN.has(k)?0xffe14d:(k==='magnet'||k==='band')?0x8a6bff:EM.has(k)?0xffffff:0xff2d95;
+const ROUGH={gun:.45,steel:.35,brass:.3,shades:.15,magnet:.4,pipe:.5,visor:.2,hench:.6};
+const METAL={gun:.6,steel:.8,brass:.9,pipe:.4,shades:.3};
+Object.assign(C,{pants2:0x323f26,sole:0x141210,gun2:0x3a3c42,grip:0x18181a,ammo:0x4a5530,tip:0xb5652e,mouth:0x5a2a22,strap:0x4a3322,hench2:0xc9960c,hdark2:0x1d1d22,hood:0x2c2d33,glove:0x1a1a1f});
+Object.assign(HEAT,{pants2:.6,sole:.4,gun2:.86,grip:.62,ammo:.5,tip:.75,mouth:.8,strap:.55,hench2:.72,hdark2:.5,hood:.66,glove:.6});
+['pants2','sole','gun2','grip','ammo','tip','mouth','strap'].forEach(k=>HERO.add(k));['hench2','hdark2','hood','glove'].forEach(k=>HEN.add(k));
+Object.assign(ROUGH,{gun2:.5,grip:.6,tip:.3,ammo:.8,strap:.7});Object.assign(METAL,{gun2:.5,tip:.9});
+
+const ctex=(w,h,fn,rx,ry)=>{const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=4;return t;};
+const wallTex=ctex(256,256,(g,w,h)=>{g.fillStyle='#fff';g.fillRect(0,0,w,h);g.strokeStyle='#8f96a0';g.lineWidth=4;g.strokeRect(3,3,w-6,h-6);g.strokeStyle='#b5bac2';g.lineWidth=2;g.beginPath();g.moveTo(0,128);g.lineTo(w,128);g.stroke();g.fillStyle='#c3c8cf';for(let i=0;i<5;i++)g.fillRect(28+i*42,196,24,10);},14,24);
+const floorTex=ctex(128,128,(g,w,h)=>{g.fillStyle='#fff';g.fillRect(0,0,w,h);g.strokeStyle='#7a8089';g.lineWidth=2;for(let i=0;i<=w;i+=16){g.beginPath();g.moveTo(i,0);g.lineTo(i,h);g.stroke();g.beginPath();g.moveTo(0,i);g.lineTo(w,i);g.stroke();}},4,40);
+const MAPS={wall:wallTex,floor:floorTex};
+const MAPPED=new Set(['std','toy','gouraud','psx','flat','toon3','toon2']);
+const grads={};
+const grad=n=>grads[n]||(grads[n]=(()=>{const t=new T.DataTexture(new Uint8Array(n===2?[105,255]:[60,150,255]),n,1,T.LuminanceFormat);t.minFilter=t.magFilter=T.NearestFilter;t.generateMipmaps=false;t.needsUpdate=true;return t;})());
+
+const MC={};
+const mat=(kind,k)=>{const id=kind+':'+k;if(MC[id])return MC[id];let m;const c=new T.Color(C[k]);
+ if(EM.has(k)&&kind!=='heat'&&kind!=='wire')m=new T.MeshBasicMaterial({color:c});
+ else if(kind==='wirec')m=new T.MeshBasicMaterial({color:NE(k),wireframe:true});
+ else if(kind==='wire')m=new T.MeshBasicMaterial({color:0x000000,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
+ else if(kind==='heat'){const h=HEAT[k]??.3;m=new T.MeshLambertMaterial({color:new T.Color(h*.55,h*.55,h*.55),emissive:new T.Color(h*.5,h*.5,h*.5)});}
+ else{const o={color:c};if(MAPPED.has(kind)&&MAPS[k])o.map=MAPS[k];
+  if(kind==='std')m=new T.MeshStandardMaterial({...o,roughness:ROUGH[k]??.75,metalness:METAL[k]??0});
+  else if(kind==='toy'){c.offsetHSL(0,.15,.03);m=new T.MeshStandardMaterial({...o,roughness:.28,metalness:0});}
+  else if(kind==='toon3')m=new T.MeshToonMaterial({...o,gradientMap:grad(3)});
+  else if(kind==='toon2')m=new T.MeshToonMaterial({...o,gradientMap:grad(2)});
+  else if(kind==='gouraud')m=new T.MeshLambertMaterial(o);
+  else{m=new T.MeshPhongMaterial({...o,flatShading:true,shininess:4});
+   if(kind==='psx')m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\ngl_Position.xy=floor(gl_Position.xy/gl_Position.w*vec2(80.,45.))/vec2(80.,45.)*gl_Position.w;');};}}
+ if(k==='wall')m.side=T.BackSide;
+ return MC[id]=m;};
+
+const parts=[],ols=[];
+const OLM=new T.ShaderMaterial({uniforms:{w:{value:.4},col:{value:new T.Color(0x0b0b10)}},side:T.BackSide,
+ vertexShader:'uniform float w;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);vec3 n=normalize(normalMatrix*normal);mv.xyz+=n*w*(-mv.z)*.01;gl_Position=projectionMatrix*mv;}',
+ fragmentShader:'uniform vec3 col;void main(){gl_FragColor=vec4(col,1.);}'});
+const mk=(geo,k,ol=true,ch=false)=>{const m=new T.Mesh(geo,mat('std',k));parts.push({m,k,ch});if(ol){const o=new T.Mesh(geo,OLM);m.add(o);ols.push(o);}return m;};
+const put=(p,m,x,y,z,rx=0,ry=0,rz=0,sx=1,sy=1,sz=1)=>{m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.scale.set(sx,sy,sz);p.add(m);return m;};
+const G={sph:new T.SphereGeometry(1,16,12),cyl:new T.CylinderGeometry(1,1,1,14),box:new T.BoxGeometry(1,1,1)};
+const UP=new T.Vector3(0,1,0);
+const limb=(p,a,b,r,k,r2)=>{const A=new T.Vector3(...a),B=new T.Vector3(...b),d=B.clone().sub(A),len=d.length();
+ const m=mk(r2?new T.CylinderGeometry(r2,r,1,12):G.cyl,k);m.position.copy(A).add(B).multiplyScalar(.5);m.quaternion.setFromUnitVectors(UP,d.normalize());
+ m.scale.set(r2?1:r,len,r2?1:r);p.add(m);return m;};
+
+// environment
+const env=new T.Group();S.add(env);
+const tunnel=mk(new T.CylinderGeometry(4.2,4.2,64,28,40,true),'wall',false);tunnel.rotation.x=Math.PI/2;tunnel.position.set(0,2.2,-12);env.add(tunnel);
+put(env,mk(G.box,'floor',false),0,-.1,-12,0,0,0,7.2,.2,64);
+for(const s of[-1,1])put(env,mk(G.box,'hazard',false),s*3.15,.01,-12,0,0,0,.18,.02,64);
+const ribG=new T.TorusGeometry(4.12,.13,6,28);
+for(let z=18;z>=-42;z-=4)put(env,mk(ribG,'rib'),0,2.2,z);
+put(env,mk(G.cyl,'magnet'),-2.55,.75,-12,Math.PI/2,0,0,.62,64,.62);
+const bandG=new T.TorusGeometry(.64,.06,6,20);
+for(let z=18;z>=-42;z-=3)put(env,mk(bandG,'band'),-2.55,.75,z);
+for(let z=16;z>=-40;z-=6)put(env,mk(G.box,'rib'),-2.55,.08,z,0,0,0,.9,.16,.4);
+[['pipe',3.0,.09],['red',3.3,.07],['pipe',3.58,.06]].forEach(([k,y,r])=>put(env,mk(G.cyl,k),Math.sqrt(4.2**2-(y-2.2)**2)-.25,y,-12,Math.PI/2,0,0,r,64,r));
+put(env,mk(G.box,'tray'),-3.3,4.25,-12,0,0,.5,.5,.06,64);
+for(let z=15;z>=-39;z-=6)put(env,mk(G.box,'lamp',false),0,6.32,z,0,0,0,1.1,.08,.5);
+for(const z of[-4.2,-8.6]){put(env,mk(G.box,'door'),3.98,1.15,z,0,0,0,.15,2.3,1.3);put(env,mk(G.box,'redlamp',false),3.9,2.55,z,0,0,0,.1,.18,.3);}
+const gp=[];for(let x=-3.4;x<=3.41;x+=.85)gp.push(x,.01,20,x,.01,-44);for(let z=20;z>=-44;z-=1.6)gp.push(-3.4,.01,z,3.4,.01,z);
+const gg=new T.BufferGeometry();gg.setAttribute('position',new T.Float32BufferAttribute(gp,3));
+const floorGrid=new T.LineSegments(gg,new T.LineBasicMaterial({color:0xff2d95}));floorGrid.visible=false;S.add(floorGrid);
+
+// lights
+S.add(new T.HemisphereLight(0xbfd4ff,0x2a1e18,.55));
+const key=new T.DirectionalLight(0xffe2c0,.95);key.position.set(2,6,4);S.add(key);
+const rim=new T.DirectionalLight(0x66ccff,.55);rim.position.set(-4,3,-8);S.add(rim);
+for(const z of[0,-8,-16]){const l=new T.PointLight(0xffc890,.9,16);l.position.set(0,5.6,z);S.add(l);}
+const mlight=new T.PointLight(0xff9a30,0,8);S.add(mlight);
+
+// detailed modelling kit: parts are merged per material into a few meshes per rigid group
+const MX=(x,y,z,rx=0,ry=0,rz=0,sx=1,sy=1,sz=1)=>new T.Matrix4().compose(new T.Vector3(x,y,z),new T.Quaternion().setFromEuler(new T.Euler(rx,ry,rz)),new T.Vector3(sx,sy,sz));
+const SPH=new T.SphereGeometry(1,24,16),HEMI=new T.SphereGeometry(1,24,10,0,Math.PI*2,0,Math.PI/2);
+const mergeGeos=list=>{let n=0;for(const g of list)n+=g.attributes.position.count;const P=new Float32Array(n*3),N=new Float32Array(n*3),U=new Float32Array(n*2);let o=0;
+ for(const g of list){const a=g.attributes;P.set(a.position.array,o*3);if(a.normal)N.set(a.normal.array,o*3);if(a.uv)U.set(a.uv.array,o*2);o+=a.position.count;}
+ const r=new T.BufferGeometry();r.setAttribute('position',new T.BufferAttribute(P,3));r.setAttribute('normal',new T.BufferAttribute(N,3));r.setAttribute('uv',new T.BufferAttribute(U,2));r.computeBoundingSphere();return r;};
+const RB={};
+const rboxG=(w,h,d,r)=>{const id=[w,h,d,r].join();if(RB[id])return RB[id];const iw=Math.max(.002,w-2*r),ih=Math.max(.002,h-2*r),c=Math.min(iw,ih)*.25,x=iw/2,y=ih/2;const s=new T.Shape();
+ s.moveTo(-x+c,-y);s.lineTo(x-c,-y);s.quadraticCurveTo(x,-y,x,-y+c);s.lineTo(x,y-c);s.quadraticCurveTo(x,y,x-c,y);s.lineTo(-x+c,y);s.quadraticCurveTo(-x,y,-x,y-c);s.lineTo(-x,-y+c);s.quadraticCurveTo(-x,-y,-x+c,-y);
+ const dd=Math.max(.002,d-2*r);const g=new T.ExtrudeGeometry(s,{depth:dd,bevelEnabled:true,bevelThickness:r,bevelSize:r,bevelSegments:3,curveSegments:3});g.translate(0,0,-dd/2);return RB[id]=g;};
+const Kit=()=>{const L=[];const k={m:new T.Matrix4(),
+ add(key,geo,mt){L.push([key,geo,k.m.clone().multiply(mt)]);return k;},
+ ell(key,x,y,z,ex,ey,ez,rx=0,ry=0,rz=0){return k.add(key,SPH,MX(x,y,z,rx,ry,rz,ex,ey,ez));},
+ hemi(key,x,y,z,ex,ey,ez){return k.add(key,HEMI,MX(x,y,z,0,0,0,ex,ey,ez));},
+ rbox(key,w,h,d,r,x,y,z,rx=0,ry=0,rz=0){return k.add(key,rboxG(w,h,d,r),MX(x,y,z,rx,ry,rz));},
+ cyl(key,r,len,x,y,z,rx=0,ry=0,rz=0,seg=20){return k.add(key,new T.CylinderGeometry(r,r,len,seg),MX(x,y,z,rx,ry,rz));},
+ cap(key,a,b,r1,r2){const A=new T.Vector3(...a),B=new T.Vector3(...b),d=B.clone().sub(A),len=d.length();
+  k.add(key,new T.CylinderGeometry(r2,r1,len,20,1,true),new T.Matrix4().compose(A.clone().add(B).multiplyScalar(.5),new T.Quaternion().setFromUnitVectors(UP,d.normalize()),new T.Vector3(1,1,1)));
+  k.ell(key,a[0],a[1],a[2],r1,r1,r1);return k.ell(key,b[0],b[1],b[2],r2,r2,r2);},
+ torus(key,R,t,x,y,z,rx=0,ry=0,rz=0,sx=1,sy=1,sz=1){return k.add(key,new T.TorusGeometry(R,t,8,32),MX(x,y,z,rx,ry,rz,sx,sy,sz));},
+ lathe(key,pts,sz){return k.add(key,new T.LatheGeometry(pts.map(p=>new T.Vector2(p[0],p[1])),32),MX(0,0,0,0,0,0,1,1,sz));},
+ prof(key,pts,depth,bev,x,y,z){const sh=new T.Shape(pts.map(p=>new T.Vector2(p[0],p[1])));const dd=Math.max(.002,depth-2*bev);
+  const g=new T.ExtrudeGeometry(sh,{depth:dd,bevelEnabled:true,bevelThickness:bev,bevelSize:bev,bevelSegments:2,curveSegments:4});g.translate(0,0,-dd/2);g.rotateY(Math.PI/2);return k.add(key,g,MX(x,y,z));},
+ build(off=[0,0,0]){const by={};for(const [key,geo,mt] of L)(by[key]=by[key]||[]).push([geo,mt]);const out={};
+  for(const key in by)out[key]=mergeGeos(by[key].map(([geo,mt])=>{const g=geo.index?geo.toNonIndexed():geo.clone();g.applyMatrix4(mt);g.translate(off[0],off[1],off[2]);return g;}));return out;}};return k;};
+const inst=(dict,parent)=>{for(const key in dict)parent.add(mk(dict[key],key,true,true));};
+const lerp3=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+
+// hero: an original flat-top, aviator-wearing action lead
+const hero=new T.Group();S.add(hero);hero.position.set(-1.4,0,-3.2);
+const HD=new T.Vector3(2.6+1.4,0,-2.4+3.2);hero.rotation.y=Math.atan2(-HD.x,-HD.z);
+const HK=Kit();
+for(const s of[-1,1]){
+ HK.cap('pants',[s*.14,1.0,0],[s*.165,.56,-.03],.13,.095);HK.cap('pants',[s*.165,.56,-.03],[s*.17,.17,0],.092,.066);
+ HK.ell('pants',s*.17,.37,.045,.08,.13,.08);HK.ell('pants2',s*.168,.57,-.085,.07,.065,.03);
+ HK.rbox('pants2',.05,.17,.13,.015,s*.265,.76,0);
+ HK.rbox('boot',.15,.2,.17,.04,s*.17,.13,0);HK.rbox('boot',.15,.1,.3,.045,s*.17,.055,-.07);HK.rbox('sole',.16,.03,.32,.01,s*.17,.013,-.07);}
+HK.ell('pants',0,1.0,0,.25,.15,.17);HK.ell('pants',0,.9,0,.13,.1,.12);
+HK.torus('belt',.24,.032,0,1.08,0,Math.PI/2,0,0,1,.72,1);HK.rbox('steel',.08,.06,.02,.006,0,1.08,-.178);
+HK.rbox('strap',.085,.19,.1,.02,.27,.88,.02);HK.rbox('grip',.04,.1,.05,.012,.27,1.0,.04);
+inst(HK.build(),hero);
+
+const PV=new T.Vector3(0,1.02,0);
+const upper=new T.Group();upper.position.copy(PV);hero.add(upper);
+const UK=Kit();
+UK.lathe('skin',[[0,1.12],[.19,1.13],[.215,1.22],[.25,1.33],[.3,1.46],[.345,1.58],[.36,1.67],[.33,1.74],[.24,1.8],[.12,1.83],[0,1.84]],.6);
+UK.ell('skin',0,1.22,0,.21,.15,.14);UK.ell('skin',0,1.58,.1,.27,.2,.08);
+for(const s of[-1,1]){
+ UK.ell('skin',s*.13,1.61,-.15,.14,.095,.075,0,0,s*-.15);UK.ell('skin',s*.24,1.45,.01,.085,.17,.12);
+ UK.ell('skin',s*.13,1.79,.03,.13,.065,.09,0,0,s*.45);UK.ell('skin',s*.36,1.71,0,.125,.115,.125);
+ for(let r=0;r<3;r++)UK.ell('skin',s*.055,1.43-r*.085,-.155+r*.006,.05,.038,.032);}
+UK.cap('skin',[0,1.78,.01],[0,1.93,0],.085,.075);
+UK.ell('skin',0,2.03,-.01,.112,.132,.122);UK.rbox('skin',.2,.11,.17,.045,0,1.945,-.04);UK.ell('skin',0,1.905,-.105,.06,.04,.04);
+UK.ell('skin',0,2.072,-.098,.098,.024,.03);UK.ell('skin',0,2.01,-.128,.022,.04,.03);
+for(const s of[-1,1]){UK.ell('skin',s*.07,1.99,-.085,.04,.03,.03);UK.ell('skin',s*.113,2.02,0,.02,.034,.026);}
+UK.rbox('mouth',.065,.009,.012,.003,0,1.946,-.124);
+UK.rbox('hair',.245,.075,.245,.02,0,2.165,0);UK.ell('hair',0,2.1,.025,.122,.08,.118);
+for(const s of[-1,1]){UK.rbox('hair',.016,.055,.035,.006,s*.108,2.02,-.03);UK.ell('shades',s*.046,2.035,-.115,.04,.028,.012);UK.rbox('steel',.008,.008,.11,.003,s*.1,2.042,-.06);}
+UK.cyl('steel',.003,.03,0,2.045,-.122,0,0,Math.PI/2,6);
+UK.torus('steel',.095,.003,0,1.77,-.03,1.2,0,0);UK.rbox('steel',.022,.036,.005,.002,.02,1.63,-.218,0,0,.2);
+const band=new T.CatmullRomCurve3([[-.33,1.77,0],[-.25,1.71,-.155],[-.1,1.58,-.215],[.05,1.43,-.205],[.17,1.3,-.175],[.255,1.17,-.11],[.285,1.11,.02],[.22,1.14,.15],[.05,1.3,.2],[-.15,1.5,.2],[-.3,1.7,.12]].map(p=>new T.Vector3(...p)),true);
+UK.add('strap',new T.TubeGeometry(band,72,.028,8,true),new T.Matrix4());
+const CYL=new T.CylinderGeometry(.012,.012,.07,8),CONE=new T.ConeGeometry(.012,.025,8);
+for(let i=0;i<10;i++){const t=.04+i*.042,pt=band.getPoint(t),tg=band.getTangent(t),ax=new T.Vector3().crossVectors(tg,new T.Vector3(0,0,-1)).normalize();
+ const q=new T.Quaternion().setFromUnitVectors(UP,ax),c=pt.clone().add(new T.Vector3(0,0,-.03));
+ UK.add('brass',CYL,new T.Matrix4().compose(c,q,new T.Vector3(1,1,1)));UK.add('tip',CONE,new T.Matrix4().compose(c.clone().addScaledVector(ax,.047),q,new T.Vector3(1,1,1)));}
+// the M60-style gun, built in its own frame
+const GM=MX(.14,1.12,-.22,.05,-.04,0);const gpt=p=>new T.Vector3(...p).applyMatrix4(GM).toArray();
+UK.m=GM;
+UK.prof('gun',[[-.3,-.06],[.26,-.06],[.28,-.02],[.28,.05],[.1,.07],[-.05,.075],[-.3,.06]],.09,.01,0,0,0);
+UK.rbox('gun2',.1,.035,.24,.01,0,.09,-.02);UK.rbox('gun',.02,.04,.03,.006,0,.11,.12);
+UK.rbox('gun',.022,.022,.17,.008,0,.155,-.12);UK.rbox('gun',.018,.05,.018,.005,0,.125,-.05);UK.rbox('gun',.018,.05,.018,.005,0,.125,-.19);
+UK.cyl('steel',.022,.64,0,.02,-.6,Math.PI/2);UK.cyl('gun2',.035,.26,0,.02,-.42,Math.PI/2);
+for(let i=0;i<6;i++)UK.torus('steel',.037,.006,0,.02,-.31-i*.045);
+UK.cyl('gun',.016,.42,0,-.035,-.55,Math.PI/2);UK.rbox('gun',.012,.05,.02,.004,0,.06,-.86);UK.cyl('gun',.03,.1,0,.02,-.95,Math.PI/2);
+for(const s of[-1,1])UK.cyl('gun',.008,.32,s*.02,-.055,-.72,Math.PI/2,0,0,8);
+UK.prof('grip',[[0,0],[.05,0],[.02,-.125],[-.02,-.135],[-.04,-.02]],.05,.008,0,-.06,.04);
+UK.torus('gun',.03,.006,0,-.085,-.02,0,Math.PI/2,0);
+UK.prof('gun2',[[-.3,.05],[-.3,-.05],[-.72,-.1],[-.75,-.08],[-.75,.06],[-.6,.065]],.07,.012,0,0,0);
+UK.rbox('grip',.08,.17,.02,.006,0,-.02,.75);UK.rbox('ammo',.11,.15,.21,.02,-.12,-.04,0);
+for(let i=0;i<14;i++){const t=i/13,x=-.07-.25*t,y=.06-.34*t+.06*t*t,z=.02+.05*Math.sin(Math.PI*t);
+ UK.cyl('brass',.009,.06,x,y,z,Math.PI/2,0,0,8);UK.add('tip',new T.ConeGeometry(.009,.022,8),MX(x,y,z-.041,-Math.PI/2));UK.rbox('steel',.012,.016,.04,.004,x+.006,y,z+.004);}
+UK.m=new T.Matrix4();
+// arms reaching to the grip and under the barrel
+const shR=[.36,1.71,.02],shL=[-.36,1.71,.02],gripW=gpt([0,-.11,.03]),foreW=gpt([-.01,-.04,-.3]),elR=[.4,1.3,-.06],elL=[-.24,1.32,-.24];
+UK.cap('skin',shR,elR,.105,.085);UK.ell('skin',.41,1.5,-.06,.085,.13,.09,0,0,.15);UK.cap('skin',elR,gripW,.092,.058);UK.ell('skin',gripW[0],gripW[1],gripW[2],.05,.056,.056);
+UK.cap('skin',shL,elL,.105,.085);UK.ell('skin',-.31,1.5,-.13,.085,.13,.09,.4,0,-.2);UK.cap('skin',elL,foreW,.092,.058);UK.ell('skin',foreW[0],foreW[1]-.02,foreW[2],.05,.05,.062);
+UK.cap('strap',lerp3(elL,foreW,.72),lerp3(elL,foreW,.84),.067,.064);
+inst(UK.build([-PV.x,-PV.y,-PV.z]),upper);
+const muzzle=new T.Object3D();muzzle.position.fromArray(gpt([0,.02,-1.0])).sub(PV);muzzle.quaternion.setFromRotationMatrix(GM);upper.add(muzzle);
+const eject=new T.Object3D();eject.position.fromArray(gpt([.06,.06,-.02])).sub(PV);upper.add(eject);
+
+const flashTex=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');const r=g.createRadialGradient(64,64,0,64,64,64);
+ r.addColorStop(0,'rgba(255,255,230,1)');r.addColorStop(.25,'rgba(255,200,80,.95)');r.addColorStop(.6,'rgba(255,110,20,.35)');r.addColorStop(1,'rgba(255,60,0,0)');g.fillStyle=r;g.fillRect(0,0,128,128);
+ g.globalCompositeOperation='lighter';g.fillStyle='rgba(255,230,150,.9)';for(let i=0;i<5;i++){g.save();g.translate(64,64);g.rotate(i*Math.PI*2/5);g.beginPath();g.moveTo(0,-4);g.lineTo(62,0);g.lineTo(0,4);g.fill();g.restore();}
+ return new T.CanvasTexture(c);})();
+const fm=new T.SpriteMaterial({map:flashTex,blending:T.AdditiveBlending,depthWrite:false,transparent:true});
+const flash=new T.Sprite(fm);flash.position.set(0,0,-.25);muzzle.add(flash);
+const flash2=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:flashTex,blending:T.AdditiveBlending,depthWrite:false,transparent:true,side:T.DoubleSide}));
+flash2.rotation.y=Math.PI/2;flash2.scale.set(1.5,.5,1);flash2.position.z=-.6;muzzle.add(flash2);
+
+// henchmen
+const hs=[];
+const HB=Kit();
+HB.ell('hench',0,.96,0,.17,.11,.13);
+HB.lathe('hench',[[0,.92],[.17,.93],[.19,1.0],[.2,1.12],[.22,1.27],[.235,1.38],[.215,1.45],[.14,1.5],[0,1.52]],.72);
+HB.rbox('hdark',.36,.3,.07,.02,0,1.29,-.13);HB.rbox('hdark',.34,.28,.06,.02,0,1.29,.13);
+for(const x of[-.1,0,.1])HB.rbox('hdark2',.08,.09,.05,.012,x,1.2,-.185);
+HB.rbox('hdark2',.05,.09,.04,.01,-.16,1.43,-.12);HB.cyl('hdark2',.004,.14,-.16,1.53,-.12,0,0,0,6);
+HB.torus('hdark',.19,.026,0,.99,0,Math.PI/2,0,0,1,.72,1);for(const s of[-1,1])HB.rbox('hdark2',.07,.08,.05,.012,s*.15,.97,-.09);
+HB.torus('hench2',.075,.022,0,1.5,0,Math.PI/2);HB.cap('hood',[0,1.5,0],[0,1.57,0],.06,.058);HB.ell('hood',0,1.635,0,.1,.12,.108);
+HB.hemi('hench',0,1.665,.005,.118,.1,.126);HB.torus('hench2',.118,.012,0,1.665,.005,Math.PI/2,0,0,1,1.07,1);
+for(const s of[-1,1])HB.ell('visor',s*.042,1.648,-.095,.036,.03,.022);HB.rbox('hdark2',.2,.025,.02,.008,0,1.648,-.088);
+HB.rbox('rifle',.05,.08,.3,.012,.05,1.22,-.38);HB.cyl('rifle',.012,.25,.05,1.235,-.65,Math.PI/2,0,0,10);
+HB.rbox('hdark2',.035,.14,.05,.008,.05,1.12,-.36,.25);HB.rbox('rifle',.04,.07,.2,.01,.05,1.21,-.15);HB.rbox('rifle',.03,.08,.04,.008,.05,1.15,-.27,.3);
+const HBD=HB.build();
+const LK=Kit();LK.cap('hench',[0,0,0],[0,-.42,-.02],.085,.07);LK.ell('hdark',0,-.43,-.07,.05,.05,.03);LK.cap('hench',[0,-.42,-.02],[0,-.8,0],.066,.055);
+LK.rbox('hdark2',.11,.12,.22,.03,0,-.84,-.04);LK.rbox('sole',.115,.025,.23,.008,0,-.905,-.04);const LEGD=LK.build();
+const ARM=s=>{const k=Kit(),el=s>0?[.03,-.26,-.06]:[.04,-.24,-.18],hd=s>0?[-.16,-.28,-.26]:[.26,-.23,-.44];
+ k.ell('hench',0,0,0,.075,.075,.075);k.cap('hench',[0,0,0],el,.065,.055);k.cap('hench',el,hd,.055,.045);k.ell('glove',hd[0],hd[1],hd[2],.045,.04,.05);return k.build();};
+const ARMS=[[1,ARM(1)],[-1,ARM(-1)]];
+const mkH=()=>{const g=new T.Group();inst(HBD,g);const legs=[],arms=[];
+ for(const s of[-1,1]){const l=new T.Group();l.position.set(s*.1,.92,0);g.add(l);inst(LEGD,l);legs.push(l);}
+ for(const [s,d] of ARMS){const a=new T.Group();a.position.set(s*.21,1.43,0);g.add(a);inst(d,a);arms.push(a);}
+ S.add(g);return {g,legs,arms,st:'walk',t:0,v:new T.Vector3(),av:new T.Vector3(),sp:1,wait:0,b:0};};
+const spawn=h=>{const p=h.g.position;if(Math.random()<.45)p.set(3.3,0,-3-Math.random()*7);else p.set(-.2+Math.random()*3.2,0,-14-Math.random()*10);
+ h.g.rotation.set(0,0,0);h.st='walk';h.t=Math.random()*3;h.sp=1+Math.random()*.7;h.wait=Math.random()*1.2;h.arms.forEach(a=>a.rotation.set(0,0,0));};
+for(let i=0;i<10;i++){const h=mkH();spawn(h);hs.push(h);}
+[[1.6,-3.6],[2.7,-5.2],[1.1,-6.4],[2.9,-7.8],[1.9,-9.6],[.6,-11.4]].forEach(([x,z],i)=>{hs[i].g.position.set(x,0,z);hs[i].wait=0;});
+
+// tracers and brass
+const trs=[];for(let i=0;i<40;i++){const m=new T.Mesh(G.box,new T.MeshBasicMaterial({color:0xffd27a}));m.scale.set(.035,.035,1.1);m.visible=false;S.add(m);trs.push({m,life:0,v:new T.Vector3()});}
+const csG=new T.CylinderGeometry(.018,.018,.075,6);
+const cas=[];for(let i=0;i<50;i++){const m=mk(csG,'brass',false);m.visible=false;S.add(m);cas.push({m,life:0,v:new T.Vector3(),s:new T.Vector3()});}
+
+let edges=null;
+const buildEdges=()=>{edges=[];const lm={};for(const p of parts){if(p.k==='wall'||p.ch)continue;const geo=p.m.geometry;const eg=geo.__eg||(geo.__eg=new T.EdgesGeometry(geo,20));const col=NE(p.k);
+ const l=new T.LineSegments(eg,lm[col]||(lm[col]=new T.LineBasicMaterial({color:col})));p.m.add(l);edges.push(l);}};
+
+// simulation
+let fire=true,simT=0,tA=0,tC=0;
+const mp=new T.Vector3(),q=new T.Quaternion(),dir=new T.Vector3(),Z=new T.Vector3(0,0,1),tmp=new T.Vector3();
+const sim=dt=>{if(dt<=0)return;simT+=dt;
+ upper.rotation.y=.24*Math.sin(simT*1.6);upper.rotation.x=fire?(Math.random()-.5)*.02:0;
+ upper.position.z=fire?Math.random()*.014:0;
+ muzzle.getWorldPosition(mp);muzzle.getWorldQuaternion(q);dir.set(0,0,-1).applyQuaternion(q);
+ const on=fire&&Math.random()<.78;flash.visible=flash2.visible=on;
+ if(on){const s=.7+Math.random()*.7;flash.scale.set(s,s,s);fm.rotation=Math.random()*6.3;}
+ mlight.position.copy(mp);mlight.intensity=on?.9+Math.random()*1.3:0;
+ if(fire){tA+=dt;while(tA>.05){tA-=.05;const t=trs.find(x=>x.life<=0);if(t){t.v.copy(dir).add(tmp.set(Math.random()-.5,Math.random()-.5,Math.random()-.5).multiplyScalar(.05)).normalize();
+  t.m.position.copy(mp).addScaledVector(t.v,.6);t.m.quaternion.setFromUnitVectors(Z,t.v);t.v.multiplyScalar(75);t.life=.3;t.m.visible=true;}}
+  tC+=dt;while(tC>.07){tC-=.07;const c=cas.find(x=>x.life<=0);if(c){eject.getWorldPosition(c.m.position);const r=new T.Vector3(1,0,0).applyQuaternion(q);
+   c.v.copy(r).multiplyScalar(2+Math.random()).add(tmp.set(0,2.2+Math.random(),0));c.s.set(Math.random()*20,Math.random()*20,Math.random()*20);c.life=2.5;c.m.visible=true;}}}
+ for(const t of trs)if(t.life>0){t.life-=dt;t.m.position.addScaledVector(t.v,dt);if(t.life<=0)t.m.visible=false;}
+ for(const c of cas)if(c.life>0){c.life-=dt;const p=c.m.position;if(p.y>.03){c.v.y-=12*dt;p.addScaledVector(c.v,dt);c.m.rotation.x+=c.s.x*dt;c.m.rotation.z+=c.s.z*dt;}else{p.y=.03;c.m.rotation.set(Math.PI/2,c.m.rotation.y,0);}if(c.life<=0)c.m.visible=false;}
+ const HP=hero.position;
+ for(const h of hs){h.t+=dt;const p=h.g.position;
+  if(h.st==='walk'){if(h.wait>0){h.wait-=dt;continue;}
+   const dx=HP.x-p.x,dz=HP.z-p.z,d=Math.hypot(dx,dz)||1;h.g.rotation.y=Math.atan2(-dx,-dz);
+   p.x+=dx/d*h.sp*dt;p.z+=dz/d*h.sp*dt;const s=Math.sin(h.t*9*h.sp);h.legs[0].rotation.x=s*.5;h.legs[1].rotation.x=-s*.5;p.y=Math.abs(Math.cos(h.t*9*h.sp))*.05;
+   if((fire&&(p.x>.2||p.z>-13)&&Math.random()<dt*.6)||d<2.2){h.st='shake';h.t=0;}}
+  else if(h.st==='shake'){p.x+=(Math.random()-.5)*.06;p.z+=(Math.random()-.5)*.06;h.g.rotation.z=(Math.random()-.5)*.4;
+   h.arms[0].rotation.x=-1.5+Math.random();h.arms[1].rotation.x=-1.2-Math.random();h.legs[0].rotation.x=(Math.random()-.5);
+   if(h.t>.32){const dx=p.x-HP.x,dz=p.z-HP.z,d=Math.hypot(dx,dz)||1,f=5+Math.random()*4;
+    h.v.set(dx/d*f,4+Math.random()*3.5,dz/d*f);h.av.set((Math.random()-.5)*14,(Math.random()-.5)*10,(Math.random()-.5)*14);h.st='fly';h.t=0;h.b=0;}}
+  else if(h.st==='fly'){h.v.y-=15*dt;p.addScaledVector(h.v,dt);h.g.rotation.x+=h.av.x*dt;h.g.rotation.y+=h.av.y*dt;h.g.rotation.z+=h.av.z*dt;
+   h.arms[0].rotation.x+=dt*9;h.arms[1].rotation.z+=dt*7;
+   if(Math.abs(p.x)>3.2){p.x=Math.sign(p.x)*3.2;h.v.x*=-.45;}
+   if(p.y<0){p.y=0;if(h.b++<1){h.v.y*=-.35;h.v.x*=.5;h.v.z*=.5;h.av.multiplyScalar(.5);}else{h.st='down';h.t=0;p.y=.15;h.g.rotation.set(Math.PI/2*(Math.random()<.5?1:-1),h.g.rotation.y,0);}}}
+  else if(h.t>2.2)spawn(h);}
+};
+
+// camera
+const cs={t:new T.Vector3(),r:5,yaw:0,pitch:0};
+const placeCam=()=>{const c=Math.cos(cs.pitch);cam.position.set(cs.t.x+cs.r*c*Math.sin(cs.yaw),cs.t.y+cs.r*Math.sin(cs.pitch),cs.t.z+cs.r*c*Math.cos(cs.yaw));cam.lookAt(cs.t);};
+const setCam=(pos,tg)=>{cs.t.set(...tg);const d=new T.Vector3(...pos).sub(cs.t);cs.r=d.length();cs.yaw=Math.atan2(d.x,d.z);cs.pitch=Math.asin(d.y/cs.r);placeCam();};
+const CAMS=[['Hero shot',[.35,.7,.6],[-.7,1.45,-5.2]],['Combat cam',[-2.6,1.9,.2],[2,1.2,-6]],['Low and wide',[2.4,.5,4.5],[-.6,1.6,-6]],['Overhead',[.5,5.6,1],[0,.5,-6]]];
+let drag=null;
+cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing';});
+cv.addEventListener('pointermove',e=>{if(!drag)return;cs.yaw-=(e.clientX-drag.x)*.006;cs.pitch=Math.max(-.4,Math.min(1.2,cs.pitch+(e.clientY-drag.y)*.005));drag={x:e.clientX,y:e.clientY};placeCam();});
+const endDrag=()=>{drag=null;cv.style.cursor='grab';};cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',endDrag);
+cv.addEventListener('wheel',e=>{e.preventDefault();cs.r=Math.max(1.5,Math.min(16,cs.r*(1+Math.sign(e.deltaY)*.1)));placeCam();},{passive:false});
+
+// post
+const VS='varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
+const HEAD=`uniform sampler2D t;uniform vec2 res;uniform float time;varying vec2 vUv;
+float lum(vec3 c){return dot(c,vec3(.299,.587,.114));}
+float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+float b2(vec2 a){a=floor(a);return fract(dot(a,vec2(.5,a.y*.75)));}
+float bayer(vec2 a){return b2(.5*a)*.25+b2(a);}
+vec3 tx(vec2 u){return texture2D(t,u).rgb;}
+`;
+const FX={
+none:'void main(){gl_FragColor=vec4(tx(vUv),1.);}',
+film:`void main(){vec2 u=vUv;vec3 c=tx(u);vec3 s=vec3(0.);
+for(int i=-14;i<=14;i++){float f=float(i);vec3 q=tx(u+vec2(f*5./res.x,0.));s+=max(q-.72,0.)*(1.-abs(f)/15.);}
+c+=s*vec3(.45,.65,1.)*.22;c*=vec3(1.07,1.,.88);c=mix(vec3(lum(c)),c,.82);c=smoothstep(vec3(-.04),vec3(1.02),c);
+c+=(hash(u*res+fract(time*7.)*91.)-.5)*.09;float v=distance(u,vec2(.5));c*=1.-v*v*1.2;gl_FragColor=vec4(c,1.);}`,
+airbrush:`void main(){vec2 u=vUv;vec3 c=tx(u);vec3 b=vec3(0.);float w=0.;
+for(int x=-3;x<=3;x++)for(int y=-3;y<=3;y++){vec2 o=vec2(float(x),float(y))*4./res;float k=1./(1.+float(x*x+y*y));b+=tx(u+o)*k;w+=k;}
+b/=w;vec3 sc=1.-(1.-c)*(1.-b);c=mix(c,sc,.65);float l=lum(c);
+vec3 gr=mix(vec3(.25,.55,.7),vec3(1.25,.85,.55),smoothstep(.15,.75,l));c*=mix(vec3(1.),gr,.55);c=mix(vec3(l),c,1.15);
+float v=distance(u,vec2(.5));c*=1.-v*v*.9;gl_FragColor=vec4(c,1.);}`,
+painted:`void main(){vec2 u=vUv;vec2 p=1.3/res;
+vec3 m0=vec3(0.),m1=vec3(0.),m2=vec3(0.),m3=vec3(0.),s0=vec3(0.),s1=vec3(0.),s2=vec3(0.),s3=vec3(0.);
+for(int j=0;j<=4;j++)for(int i=0;i<=4;i++){vec2 f=vec2(float(i),float(j))*p;
+vec3 a=tx(u-f);m0+=a;s0+=a*a;vec3 b=tx(u+vec2(f.x,-f.y));m1+=b;s1+=b*b;vec3 c=tx(u+f);m2+=c;s2+=c*c;vec3 d=tx(u+vec2(-f.x,f.y));m3+=d;s3+=d*d;}
+m0/=25.;m1/=25.;m2/=25.;m3/=25.;vec3 v0=s0/25.-m0*m0,v1=s1/25.-m1*m1,v2=s2/25.-m2*m2,v3=s3/25.-m3*m3;
+float e=v0.r+v0.g+v0.b;vec3 col=m0;float e1=v1.r+v1.g+v1.b,e2=v2.r+v2.g+v2.b,e3=v3.r+v3.g+v3.b;
+if(e1<e){e=e1;col=m1;}if(e2<e){e=e2;col=m2;}if(e3<e){e=e3;col=m3;}
+col*=.94+.06*hash(floor(gl_FragCoord.xy/3.));col*=vec3(1.04,1.,.92);gl_FragColor=vec4(col,1.);}`,
+toy:`void main(){vec2 u=vUv;float k=smoothstep(.18,.5,abs(u.y-.52))*5.;vec3 s=vec3(0.);
+for(int i=0;i<16;i++){float a=float(i)*2.39996;float r=sqrt(float(i)/16.)*k;s+=tx(u+vec2(cos(a),sin(a))*r/res);}
+s/=16.;float l=lum(s);s=mix(vec3(l),s,1.35);s=(s-.5)*1.08+.52;gl_FragColor=vec4(s,1.);}`,
+cartoon:`void main(){vec2 u=vUv;vec2 p=1./res;vec3 c=tx(u)*.6+(tx(u+vec2(p.x,0.))+tx(u-vec2(p.x,0.)))*.2;
+c=floor(c*7.+.5)/7.;c=c*vec3(1.05,.99,.9)+vec3(.03,.02,0.);c=mix(vec3(lum(c)),c,.92);
+c*=.94+.06*hash(floor(gl_FragCoord.xy/2.)+floor(time*12.));float v=distance(u,vec2(.5));c*=1.-v*v*.5;gl_FragColor=vec4(c,1.);}`,
+halftone:`void main(){vec3 c=tx(vUv);float l=lum(c);vec3 p=floor(c*4.+.5)/4.;float a=.785;
+vec2 g=mat2(cos(a),-sin(a),sin(a),cos(a))*gl_FragCoord.xy/6.;float d=length(fract(g)-.5);
+float r=sqrt(clamp(1.-l*1.35,0.,1.))*.62;float dm=1.-smoothstep(r-.07,r+.07,d);
+vec3 col=mix(p*1.2+.06,p*.28,dm)*vec3(.98,.94,.84);if(l<.05)col=vec3(.07,.05,.06);
+col*=.96+.04*hash(floor(gl_FragCoord.xy/3.));gl_FragColor=vec4(col,1.);}`,
+roto:`void main(){vec2 u=vUv;float st=floor(time*8.);vec2 v=u+(vec2(hash(vec2(st,1.)),hash(vec2(st,2.)))-.5)*1.4/res;vec2 p=1.4/res;
+float a=lum(tx(v+vec2(-p.x,p.y))),b=lum(tx(v+vec2(0.,p.y))),c=lum(tx(v+p)),d=lum(tx(v+vec2(-p.x,0.))),f=lum(tx(v+vec2(p.x,0.))),g=lum(tx(v-p)),h=lum(tx(v+vec2(0.,-p.y))),k=lum(tx(v+vec2(p.x,-p.y)));
+float gx=-a-2.*d-g+c+2.*f+k,gy=-a-2.*b-c+g+2.*h+k;float e=smoothstep(.1,.32,length(vec2(gx,gy)));
+vec3 base=tx(u);float l=lum(base);vec3 col=mix(vec3(.95,.92,.85),base*1.15+.12,.32);
+col*=1.-step(.5,fract((gl_FragCoord.x+gl_FragCoord.y)*.2))*(1.-smoothstep(.12,.38,l))*.3;
+col=mix(col,vec3(.16,.15,.17),e*.9);col*=.95+.05*hash(floor(gl_FragCoord.xy/2.)+st);gl_FragColor=vec4(col,1.);}`,
+noir:`void main(){vec2 u=vUv;vec3 c=tx(u);float l=lum(c);float bw=smoothstep(.34,.52,l);
+float mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b));float warm=step(.42,mx-mn)*step(.45,c.r)*step(c.b*1.8,c.r);
+vec3 col=vec3(bw)+(hash(u*res+fract(time*5.)*50.)-.5)*.07;col=mix(col,c*1.15,warm);
+float v=distance(u,vec2(.5));col*=1.-v*v*1.1;gl_FragColor=vec4(col,1.);}`,
+psx:`void main(){vec2 px=floor(vUv*res);vec3 c=tx((px+.5)/res);c+=(bayer(px)-.5)/24.;c=floor(c*31.+.5)/31.;gl_FragColor=vec4(c,1.);}`,
+n64:`void main(){vec2 u=vUv;vec2 p=1./res;vec3 c=tx(u)*.5+(tx(u+vec2(p.x,0.))+tx(u-vec2(p.x,0.))+tx(u+vec2(0.,p.y)))*.1667;
+c+=(bayer(gl_FragCoord.xy)-.5)/48.;c=floor(c*31.+.5)/31.;c=mix(vec3(lum(c)),c,.9);gl_FragColor=vec4(c,1.);}`,
+pixel:`void main(){vec2 px=floor(vUv*res);vec3 c=tx((px+.5)/res);c=floor(c*6.+.5)/6.;c=mix(vec3(lum(c)),c,1.15);gl_FragColor=vec4(c,1.);}`,
+pal:`uniform vec3 pal[16];void main(){vec2 px=floor(vUv*res);vec3 c=tx((px+.5)/res);c=pow(c,vec3(.8))*1.08;c+=(bayer(px)-.5)*.2;
+float best=1e9;vec3 bc=vec3(0.);for(int i=0;i<16;i++){vec3 d=c-pal[i];float dd=dot(d*d,vec3(.3,.59,.11));if(dd<best){best=dd;bc=pal[i];}}
+gl_FragColor=vec4(bc,1.);}`,
+gb:`void main(){vec2 px=floor(vUv*res);float l=pow(lum(tx((px+.5)/res)),.75);l+=(bayer(px)-.5)*.3;float i=clamp(floor(l*4.),0.,3.);
+vec3 c=i<.5?vec3(.06,.22,.06):i<1.5?vec3(.19,.38,.19):i<2.5?vec3(.55,.67,.06):vec3(.61,.74,.06);gl_FragColor=vec4(c,1.);}`,
+vhs:`vec3 bh(vec2 u){vec2 p=vec2(1.6/res.x,0.);return (tx(u-p*2.)+tx(u-p)+tx(u)+tx(u+p)+tx(u+p*2.))*.2;}
+void main(){vec2 u=vUv;float row=floor(u.y*240.);float band=smoothstep(0.,.04,.04-abs(fract(u.y*.6-time*.11)-.5));
+u.x+=band*(hash(vec2(row,floor(time*30.)))-.5)*.035;u.x+=sin(u.y*40.+time*2.)*.0007;float ch=3./res.x;
+vec3 c=vec3(bh(u+vec2(ch,0.)).r,bh(u).g,bh(u-vec2(ch,0.)).b);c=mix(vec3(lum(c)),c,.78)*vec3(1.04,1.,1.1)*.9+.05;
+c+=(hash(u*res+time*61.)-.5)*.08;c*=.94+.06*sin(vUv.y*1700.);
+float hs=smoothstep(.035,0.,vUv.y);c=mix(c,vec3(hash(vec2(floor(vUv.x*80.),floor(time*30.)))),hs*.7);gl_FragColor=vec4(c,1.);}`,
+crt:`void main(){vec2 q=vUv*2.-1.;q*=1.+(q.yx*q.yx)*vec2(.07,.09);vec2 u=q*.5+.5;
+if(u.x<0.||u.x>1.||u.y<0.||u.y>1.){gl_FragColor=vec4(0.,0.,0.,1.);return;}
+vec2 px=floor(u*res);vec3 c=tx((px+.5)/res);vec2 p=1./res;vec3 b=(tx(u+vec2(p.x,0.))+tx(u-vec2(p.x,0.))+tx(u+vec2(0.,p.y))+tx(u-vec2(0.,p.y)))*.25;
+c=c*.85+b*.35;c*=.55+.45*pow(sin(fract(u.y*res.y)*3.14159),1.4);
+float m=mod(gl_FragCoord.x,3.);c*=vec3(m<1.?1.15:.8,(m>=1.&&m<2.)?1.15:.8,m>=2.?1.15:.8);
+c*=(1.-q.x*q.x*.18)*(1.-q.y*q.y*.28);gl_FragColor=vec4(c*1.15,1.);}`,
+neon:`void main(){vec2 u=vUv;vec3 c=tx(u);vec3 g=vec3(0.);
+for(int i=0;i<28;i++){float a=float(i)*2.39996;float r=sqrt(float(i)/28.)*10.;g+=tx(u+vec2(cos(a),sin(a))*r/res);}
+g/=28.;c=c+g*2.2;c*=.92+.08*sin(gl_FragCoord.y*2.1);gl_FragColor=vec4(c,1.);}`,
+synth:`void main(){vec2 u=vUv;vec3 c=tx(u);vec3 g=vec3(0.);
+for(int i=0;i<20;i++){float a=float(i)*2.39996;float r=sqrt(float(i)/20.)*8.;g+=tx(u+vec2(cos(a),sin(a))*r/res);}
+g/=20.;float l=lum(c);vec3 A=vec3(.09,.02,.18),B=vec3(.78,.1,.55),D=vec3(1.,.5,.25),E=vec3(1.,.93,.65);
+vec3 m=l<.33?mix(A,B,l/.33):l<.66?mix(B,D,(l-.33)/.33):mix(D,E,(l-.66)/.34);
+m=mix(m,c,.18)+max(g-.35,0.)*vec3(.4,.8,1.)*.9;m*=.93+.07*sin(gl_FragCoord.y*2.);gl_FragColor=vec4(m,1.);}`,
+thermal:`vec3 iron(float h){h=clamp(h,0.,1.);vec3 a=vec3(0.),b=vec3(.13,.02,.38),c=vec3(.55,.04,.55),d=vec3(.92,.25,.12),e=vec3(1.,.66,0.),f=vec3(1.,1.,.85);
+return h<.2?mix(a,b,h/.2):h<.4?mix(b,c,(h-.2)/.2):h<.6?mix(c,d,(h-.4)/.2):h<.8?mix(d,e,(h-.6)/.2):mix(e,f,(h-.8)/.2);}
+void main(){vec2 u=vUv;vec2 p=1.5/res;float h=lum(tx(u))*.4+(lum(tx(u+vec2(p.x,0.)))+lum(tx(u-vec2(p.x,0.)))+lum(tx(u+vec2(0.,p.y)))+lum(tx(u-vec2(0.,p.y))))*.15;
+h=h*1.15+(hash(u*res+time*40.)-.5)*.05;vec3 col=iron(h);float v=distance(u,vec2(.5));col*=1.-v*v*.6;gl_FragColor=vec4(col,1.);}`
+};
+const PAL=['000000','ffffff','68372b','70a4b2','6f3d86','588d43','352879','b8c76f','6f4f25','433900','9a6759','444444','6c6c6c','9ad284','6c5eb5','959595'].map(h=>{const c=new T.Color('#'+h);return new T.Vector3(c.r,c.g,c.b);});
+const PM={},RT={};
+const post=fx=>PM[fx]||(PM[fx]=new T.ShaderMaterial({uniforms:{t:{value:null},res:{value:new T.Vector2()},time:{value:0},pal:{value:PAL}},vertexShader:VS,fragmentShader:HEAD+FX[fx],depthTest:false,depthWrite:false}));
+const getRT=(w,h,n)=>{const id=w+'x'+h+n;return RT[id]||(RT[id]=new T.WebGLRenderTarget(w,h,{minFilter:n?T.NearestFilter:T.LinearFilter,magFilter:n?T.NearestFilter:T.LinearFilter}));};
+const quad=new T.Mesh(new T.PlaneGeometry(2,2));quad.frustumCulled=false;const PS=new T.Scene();PS.add(quad);const PC=new T.OrthographicCamera(-1,1,1,-1,0,1);
+
+let M=MODES[0],mi=0,clock=0;
+const apply=()=>{for(const p of parts)p.m.material=mat(M.mat==='wire'&&p.ch?'wirec':M.mat,p.k);
+ for(const o of ols)o.visible=!!M.ol;OLM.uniforms.w.value=M.ol||0;OLM.uniforms.col.value.setHex(M.olc??0x0b0b10);
+ const wire=M.mat==='wire';if(wire&&!edges)buildEdges();if(edges)for(const l of edges)l.visible=wire;floorGrid.visible=wire;
+ const f=M.fog??0x1c1a1f;S.fog.color.setHex(f);S.background=new T.Color(f);S.fog.near=M.fn??7;S.fog.far=M.ff??46;};
+const draw=()=>{const [rw,rh]=M.res||[1280,720];const rt=getRT(rw,rh,M.filter==='nearest');R.setRenderTarget(rt);R.render(S,cam);R.setRenderTarget(null);
+ const pm=post(M.fx);pm.uniforms.t.value=rt.texture;pm.uniforms.res.value.set(rw,rh);pm.uniforms.time.value=clock;quad.material=pm;R.render(PS,PC);};
+
+// UI
+const info=$('#info'),picker=$('#picker');
+const dots=n=>[1,2,3].map(i=>'<i class="'+(i<=n?'on':'')+'"></i>').join('');
+const groups=[...new Set(MODES.map(m=>m.g))];
+picker.innerHTML=groups.map(g=>'<h2>'+g+'</h2><div class="modes">'+MODES.map((m,i)=>m.g===g?'<button data-i="'+i+'" aria-pressed="false">'+m.name+'</button>':'').join('')+'</div>').join('');
+const setMode=i=>{mi=i;M=MODES[i];apply();
+ info.innerHTML='<div class="grp">'+M.g+'</div><h2>'+M.name+'</h2><p class="look">'+M.look+'</p><p class="how">'+M.how+'</p><h3>Build it in Godot</h3><ol>'+M.godot.map(s=>'<li>'+s+'</li>').join('')+'</ol>'+
+  '<div class="meter">Effort<span>'+dots(M.eff)+'</span></div><div class="meter">Horde readability<span>'+dots(M.read)+'</span></div><div class="meter">80s factor<span>'+dots(M.e80)+'</span></div>';
+ picker.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.i===i)));
+ try{localStorage.setItem('rl-mode',M.id);}catch(e){}};
+picker.addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(b)setMode(+b.dataset.i);});
+
+let paused=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const camsBar=$('#cams');
+camsBar.innerHTML=CAMS.map((c,i)=>'<button data-c="'+i+'" aria-pressed="'+(i===0)+'">'+c[0]+'</button>').join('')+'<span class="sep"></span><button id="fireB" aria-pressed="true">Firing</button><button id="pauseB" aria-pressed="'+paused+'">'+(paused?'Paused':'Pause')+'</button>';
+camsBar.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.c){const c=CAMS[+b.dataset.c];setCam(c[1],c[2]);camsBar.querySelectorAll('[data-c]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));}
+ else if(b.id==='fireB'){fire=!fire;b.setAttribute('aria-pressed',String(fire));b.textContent=fire?'Firing':'Holding fire';}
+ else if(b.id==='pauseB'){paused=!paused;b.setAttribute('aria-pressed',String(paused));b.textContent=paused?'Paused':'Pause';}});
+
+$('#go').addEventListener('click',async()=>{const btn=$('#go'),grid=$('#grid');btn.disabled=true;const keep=mi,wasP=paused;paused=true;grid.innerHTML='';
+ const off=document.createElement('canvas');off.width=480;off.height=270;const oc=off.getContext('2d');
+ for(let i=0;i<MODES.length;i++){btn.textContent='Rendering '+(i+1)+' / '+MODES.length;M=MODES[i];apply();draw();oc.drawImage(cv,0,0,480,270);
+  const b=document.createElement('button');b.dataset.i=i;const im=new Image();im.alt='';im.src=off.toDataURL('image/jpeg',.82);const sp=document.createElement('span');sp.textContent=MODES[i].name;b.append(im,sp);grid.append(b);
+  await new Promise(r=>requestAnimationFrame(r));}
+ paused=wasP;setMode(keep);btn.disabled=false;btn.textContent='Render again';});
+$('#grid').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(b){setMode(+b.dataset.i);cv.scrollIntoView({behavior:'smooth',block:'center'});}});
+
+let start=MODES.findIndex(m=>m.id==='cartoon');try{const s=localStorage.getItem('rl-mode');const k=MODES.findIndex(m=>m.id===s);if(k>=0)start=k;}catch(e){}
+setCam(CAMS[0][1],CAMS[0][2]);setMode(start);
+for(let i=0;i<40;i++)sim(1/30);
+let last=performance.now(),acc=0,first=true;
+const loop=now=>{requestAnimationFrame(loop);let dt=Math.min(.05,(now-last)/1000);last=now;if(paused)dt=0;clock+=dt;
+ if(M.step){acc+=dt;const st=1/M.step;if(acc>=st){sim(st);acc=acc%st;}}else sim(dt);
+ draw();if(first){first=false;msg.remove();}};
+requestAnimationFrame(loop);
+window.__rl={setMode,MODES,draw,sim,setCam,CAMS,R};
+};
+
+if(!window.THREE)msg.textContent='The 3D library did not load, so the lab cannot run here.';
+else{try{main();}catch(e){msg.textContent='WebGL is not available in this viewer.';console.error(e);}}
+}
+</script>
+</body>
+</html>

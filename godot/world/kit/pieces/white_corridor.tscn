@@ -1,0 +1,8 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://world/kit/kit_tunnel.gd" id="1_fcx00"]
+
+[node name="Whitecorridor" type="MeshInstance3D"]
+script = ExtResource("1_fcx00")
+cells = 5
+look = 5

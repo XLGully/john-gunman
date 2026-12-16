@@ -1,0 +1,22 @@
+{
+  "_about": "Voiced medal callouts (Wakaliwood 'deadly commando' energy). Only medals speak: kill streaks every 5 up to 50, and multiplier milestones. 'SUPA ACTION!' is used at the director's explicit request (decisions log #32); every other line is original. Edit freely, then restart the run (F5).",
+  "streak": {
+    "5": "SUPA ACTION!",
+    "10": "COMMANDO STYLE!",
+    "15": "DEADLY COMMANDO!",
+    "20": "NOBODY SURVIVES!",
+    "25": "TOO MUCH ACTION!",
+    "30": "BULLETS FOR EVERYBODY!",
+    "35": "ONE MAN ARMY!",
+    "40": "EXPERT OF KILLING!",
+    "45": "THE WHOLE ARMY IS FINISHED!",
+    "50": "SUPA SUPA SUPA ACTION!"
+  },
+  "streak_beyond": ["SUPA ACTION AGAIN!", "HE IS STILL GOING!", "MORE! MORE! MORE!"],
+  "mult": {
+    "5": "FIVE TIMES DEADLY!",
+    "10": "TEN TIMES COMMANDO!",
+    "15": "FIFTEEN! HE CANNOT BE STOPPED!",
+    "20": "MAXIMUM COMMANDO!"
+  }
+}

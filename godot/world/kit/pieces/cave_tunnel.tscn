@@ -1,0 +1,8 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://world/kit/kit_tunnel.gd" id="1_tmwdl"]
+
+[node name="Cavetunnel" type="MeshInstance3D"]
+script = ExtResource("1_tmwdl")
+cells = 4
+look = 2

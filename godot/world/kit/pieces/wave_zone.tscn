@@ -1,0 +1,8 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://world/kit/kit_marker.gd" id="1_qbkk4"]
+
+[node name="Fightzone" type="MeshInstance3D"]
+script = ExtResource("1_qbkk4")
+henchmen = PackedInt32Array(10, 14)
+captains = PackedInt32Array(0, 1)

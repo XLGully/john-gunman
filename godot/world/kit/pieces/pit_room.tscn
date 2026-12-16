@@ -1,0 +1,11 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://world/kit/kit_room.gd" id="1_cidgl"]
+
+[node name="Pitroom" type="MeshInstance3D"]
+script = ExtResource("1_cidgl")
+width = 6
+depth = 10
+height = 16
+pit_cells = 4
+pit_start = 3

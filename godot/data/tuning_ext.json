@@ -1,0 +1,262 @@
+{
+  "_about": "Engineering-proposed gameplay numbers that are NOT in the shared contract (tuning.json) yet. The Tuning autoload merges this file UNDER tuning.json: if Studio HQ adds the same key to tuning.json, the contract value wins and this one is ignored. Proposal: adopt these keys into tuning.json and delete them here.",
+  "m60": {
+    "reload_s": 2.6,
+    "reload_zone_min": 0.45,
+    "reload_zone_max": 0.65,
+    "reload_zone_w": 0.2,
+    "reload_perfect_w": 0.06,
+    "reload_jam_s": 0.8,
+    "reload_good_mult": 0.5,
+    "sustained_fire_s": 0.25,
+    "hold_ramp_time_s": 3.0,
+    "ricochet_radius_m": 12.0,
+    "explosive_tip_radius_m": 1.6,
+    "explosive_tip_damage": 45,
+    "burn_dps": 15,
+    "hit_shove_mps": 2.5,
+    "pierce_count": 2,
+    "pierce_damage_falloff": 0.1
+  },
+  "style": {
+    "handshake_range_m": 2.0,
+    "dont_look_radius_m": 12.0,
+    "dont_look_watch_s": 1.5,
+    "dont_look_turn_dot": 0.0
+  },
+  "aura": {
+    "pulse_interval_s": 2.5,
+    "pulse_radius_m": 6.0,
+    "pulse_radius_per_rank_m": 2.0,
+    "pulse_shove_mps": 10.0,
+    "panic_radius_m": 25.0,
+    "sustain_time_scale": 0.7,
+    "compensate_owner_time": true,
+    "panic_speed_mult": 1.3,
+    "end_shockwave_radius_m": 9.0,
+    "end_shockwave_damage": 120,
+    "end_shockwave_launch_mult": 1.5
+  },
+  "traversal": {
+    "flow_window_s": 2.5,
+    "flow_mult_step": 1,
+    "flow_mult_max": 3,
+    "flow_aura": 60,
+    "flow_reach_mult": 1.6
+  },
+  "movement": {
+  },
+  "henchman": {
+    "engage_range_m": 14.0,
+    "engage_advance_mult": 0.4,
+    "ledge_spread_m": 6.0,
+    "min_range_m": 6.0,
+    "stuck_after_s": 1.5,
+    "shoot_range_m": 35.0,
+    "miss_spread_deg": 7.0,
+    "fire_jitter": 0.25,
+    "hit_knockback_mps": 1.6,
+    "flinch_s": 0.14,
+    "flinch_speed_mult": 0.45,
+    "death_launch_up": 0.8,
+    "death_spin_rad_s": 9.0
+  },
+  "captain": {
+    "engage_range_m": 18.0,
+    "rally_accuracy_mult": 1.5,
+    "falter_s": 1.5,
+    "hit_knockback_mps": 0.5,
+    "flinch_speed_mult": 0.8
+  },
+  "ragdoll": {
+    "max_active": 28,
+    "ledge_chance": 0.85,
+    "ledge_reach_m": 1.8,
+    "ledge_drop_m": 2.0,
+    "flip_out_mps": 3.4,
+    "flip_up_mps": 4.8,
+    "flip_rad_s": 7.5,
+    "run_chance": 0.6,
+    "run_min_mps": 1.0,
+    "run_keep": 1.5,
+    "run_pitch_rad_s": 3.2,
+    "spin_chance": 0.1,
+    "pirouette_rad_s": 11.0,
+    "backflip_chance": 0.1,
+    "blast_up": 0.8,
+    "death_fire_s": 0.9,
+    "death_fire_interval_s": 0.09,
+    "death_fire_volume_db": -14.0,
+    "riddled_chance": 0.1,
+    "riddled_max_active": 2,
+    "riddled_s": 1.7,
+    "riddled_stand_s": 0.45,
+    "riddled_drop_s": 0.35,
+    "riddled_hang_s": 0.2,
+    "riddled_fall_s": 0.45,
+    "riddled_hit_interval_s": 0.1,
+    "riddled_rock_deg": 60.0,
+    "riddled_hit_volume_db": -8.0,
+    "launch_mult_min": 0.15,
+    "launch_mult": 1.3,
+    "launch_bias": 2.5,
+    "side_spread_deg": 25.0,
+    "yeet_speed_mps": 45.0,
+    "yeet_up": 0.25,
+    "up_boost": 0.45,
+    "spin_rad_s": 12.0,
+    "flail_s": 0.9,
+    "flail_torque": 8.0
+  },
+  "announcer": {
+    "enabled": true,
+    "show_s": 1.6,
+    "tts_volume": 100,
+    "tts_pitch": 1.25,
+    "tts_rate": 1.35,
+    "quip_pitch": 0.6,
+    "quip_rate": 0.95
+  },
+  "feel": {
+    "ricochet_sound_chance": 0.2,
+    "ricochet_min_gap_s": 0.25,
+    "ricochet_pitch_var": 0.15,
+    "ricochet_volume_db": 0.0,
+    "muzzle_flash_s": 0.04,
+    "muzzle_light_energy_min": 3.0,
+    "muzzle_light_energy_max": 7.0,
+    "muzzle_flash_scale_min": 0.7,
+    "muzzle_flash_scale_max": 1.5,
+    "gun_kick_m": 0.0,
+    "gun_kick_pitch_deg": 0.0,
+    "gun_kick_recover": 18.0,
+    "gunshot_volume_db": -3.0,
+    "gunshot_pitch_var": 0.07,
+    "impact_hit_volume_db": -6.0,
+    "tracer_speed_mps": 300.0,
+    "tracer_length_m": 5.0,
+    "tracer_width_m": 0.045,
+    "headshot_volume_db": -4.0,
+    "reload_volume_db": 0.0,
+    "aura_recoil_mult": 0.5,
+    "aura_shake_mult": 0.4,
+    "shake_min": 0.25,
+    "shake_max": 1.0,
+    "shake_ramp_s": 1.5,
+    "shake_decay_per_s": 4.0,
+    "shake_offset_m": 0.06,
+    "shake_roll_deg": 1.2,
+    "shake_freq_hz": 22.0,
+    "hit_flash_s": 0.06,
+    "flinch_tilt_deg": 14.0,
+    "scream_volume_db": 5.0,
+    "death_thud_volume_db": -12.0,
+    "bullet_hole_lifetime_s": 10.0,
+    "arm_recoil_m": 0.06,
+    "arm_recoil_pitch_deg": 7.0
+  },
+  "explosions": {
+    "player_damage_scale": 0.0,
+    "ragdoll_launch_mult": 1.6
+  },
+  "grenade_launcher": {
+    "fire_interval_s": 0.5,
+    "reload_s": 1.6,
+    "launch_speed_mps": 20.0,
+    "bounce": 0.45
+  },
+  "player": {
+    "solo_auto_revive": true
+  },
+  "medals": {
+    "named_streaks": {},
+    "splash_threshold": 100,
+    "lost_it_all_kills": 100
+  },
+  "spinner": {
+    "arm_hit_m": 0.55,
+    "arm_knockback_mps": 8.0
+  },
+  "spawn_doors": {
+    "open_s": 0.3,
+    "hold_open_s": 1.1,
+    "start_behind_m": 1.1,
+    "walk_out_m": 1.1,
+    "walk_out_mps": 3.2,
+    "drop_mps": 6.0,
+    "max_wall_dist_m": 9.0,
+    "max_ceiling_m": 20.0
+  },
+  "traps": {
+    "damage": 35,
+    "knockback_mps": 12.0,
+    "retrigger_s": 0.6
+  },
+  "breach_door": {
+    "health": 900,
+    "blast_radius_m": 5.0,
+    "blast_damage": 200,
+    "debris": 14
+  },
+  "science_props": {
+    "liquid": {"health": 120, "radius_m": 5.0, "damage": 150},
+    "gas": {"health": 160, "radius_m": 7.5, "damage": 250},
+    "cryo": {"health": 80, "radius_m": 3.5, "damage": 80, "freeze_radius_m": 8.0, "freeze_s": 3.0},
+    "element": {"health": 20, "radius_m": 4.0, "damage": 200}
+  },
+  "world": {
+    "kill_plane_y": -25.0
+  },
+  "sections": [
+    {
+      "name": "SERVICE TUNNEL",
+      "waves": [
+        {"henchmen": 8, "captains": 0},
+        {"henchmen": 14, "captains": 1},
+        {"henchmen": 20, "captains": 1}
+      ]
+    },
+    {
+      "name": "BEAM PIPE - BRIDGE OVER THE VOID",
+      "waves": [
+        {"henchmen": 16, "captains": 1},
+        {"henchmen": 24, "captains": 2},
+        {"henchmen": 30, "captains": 2}
+      ]
+    },
+    {
+      "name": "REDACTED - CAVERN EDGE",
+      "waves": [
+        {"henchmen": 30, "captains": 2},
+        {"henchmen": 40, "captains": 3},
+        {"henchmen": 60, "captains": 4}
+      ]
+    }
+  ],
+  "boss": {
+    "stuck_check_s": 1.5,
+    "stuck_min_move_m": 0.6,
+    "leap_up_mps": 8.0,
+    "_about": "The General / mutant finale of The Collider (enemies/general_boss.gd). Times in s, distances in m.",
+    "health": 5000,
+    "speed": 3.2,
+    "intro_s": 3.0,
+    "beam_s": 2.5,
+    "rip_s": 1.0,
+    "roar_s": 1.8,
+    "medal_lifetime_s": 8.0,
+    "slam_range_m": 3.2,
+    "slam_radius_m": 4.5,
+    "slam_damage": 45,
+    "windup_s": 0.8,
+    "recover_s": 0.9,
+    "slam_cooldown_s": 1.2,
+    "charge_min_m": 10.0,
+    "charge_every_s": 5.0,
+    "charge_s": 1.2,
+    "charge_speed": 10.0,
+    "charge_damage": 35,
+    "corpse_lifetime_s": 12.0,
+    "death_launch_mps": 8.0
+  }
+}

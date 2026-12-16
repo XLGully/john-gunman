@@ -1,0 +1,113 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Quiet Diplomacy • Arcade Lab</title>
+<style>
+*{box-sizing:border-box}body{font:16px system-ui;background:#0b0e14;color:#f4f4ee;max-width:1600px;margin:auto;padding:16px}header,nav,.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header{justify-content:space-between}h1,h2{margin:6px 0 12px;font:italic 900 32px Impact,Arial;letter-spacing:1px;text-transform:uppercase}h2{margin-top:24px}small,b{color:#ffc762;font:bold 13px monospace;letter-spacing:1px}button,input,select,a{background:#1e2734;color:inherit;border:1px solid #405067;padding:10px;font:600 14px system-ui;border-radius:4px;min-width:0}button,a,select{cursor:pointer;text-decoration:none}button:hover,button.on,a:hover{background:#ffc762;color:#081321}figure{margin:0;position:relative;aspect-ratio:16/9;background:#172537 var(--bg) center/cover;overflow:hidden}figure svg{width:100%;height:100%;display:block}#wall{display:grid;grid-template-columns:1fr 1fr;gap:16px}#wall article{cursor:pointer}article p{margin:8px 0;color:#acb8cb}nav{padding:10px 0}table{border-collapse:collapse;width:100%}th{text-align:left;font:700 12px monospace;letter-spacing:1px;color:#ffc762;text-transform:uppercase}td,th{padding:6px;border-bottom:1px solid #31394b}input{width:100%}td:first-child{width:100px}td:nth-child(2){width:33%}td:last-child{width:98px}p{color:#bdc9dc;line-height:1.5}#note{color:#ffcc77}#wall[hidden],#focus[hidden]{display:none}.sweep{animation:sweep 1.6s linear infinite}@keyframes sweep{from{transform:translateX(240px)}to{transform:translateX(0)}}.pause .sweep{animation:none;transform:translateX(156px)}@media(max-width:850px){#wall{grid-template-columns:1fr}body{padding:6px}td,th{padding:2px}td input,td button{padding:6px;font-size:12px}td:first-child{width:65px}td:last-child{width:60px}}
+.forward .sweep{animation-direction:reverse}#additional{display:flex;gap:16px;flex-wrap:wrap}#additional div{flex:1;min-width:260px}#additional label{display:grid;grid-template-columns:72px 1fr;align-items:center;gap:10px;margin:6px 0}#additional input{font-size:15px}</style>
+<header><div><small>B.I.C.E.P.S. &nbsp; // &nbsp; OPERATION QUIET DIPLOMACY</small><h1>Arcade II &nbsp; / &nbsp; 10 studies</h1></div><div class=row><button id=grid>Compare all</button><button id=aura>End Aura</button><button id=way>Reload ←</button><button id=motion>Pause reload</button><button id=limited>Show unlimited</button><a href="#editor">Edit names ↓</a></div></header>
+<nav id=tabs></nav><section id=focus></section><div id=wall hidden></div>
+<section id=editor><h2>Multikill medals</h2><p>Edit the kill counts and medal names. Preview a row to see its callout on every layout. Existing voice lines are shown for reference. Changes stay in this browser when storage is available. Save a copy to keep your edits with the mock-ups.</p>
+<table><thead><tr><th>Kills</th><th>Medal name</th><th>Current voice line</th><th>HUD</th></tr></thead><tbody id=rows></tbody></table>
+<div id=additional></div><nav><button id=add>+ Add medal</button><button id=export>Export medal JSON</button><button id=csv>Export all CSV</button><button id=save>Save edited HTML</button><span id=note></span></nav>
+<p>5, 10, 20, 35 and 50 follow the latest brief. 67 and 100 are suggested from the project notebook. Click a multiplier or steroid threshold to preview it. Timing is illustrative. The primary has unlimited ammo. Only the limited-ammo study shows reload timing.</p></section>
+<script type=application/json id=extra>[["On the Payroll","Field Operative","International Incident","Public Enemy No. 1"],["Factory Standard","Pumped","Juiced","Mass Monster","Critical Mass"]]</script><script type=application/json id=seed>[[5,"First Contact"],[10,"Double Figures"],[20,"Crowd Control"],[35,"Executive Order"],[50,"Half a Century"],[67,"Statistical Anomaly"],[100,"The Hundred Club"]]</script>
+<script>
+document.body.style.setProperty('--bg','url("BGDATA")')
+const themes=[
+['Black Ops','Impact','ff6051 bafa50 69eaff ffc24c 08111a','Slotted steel'],
+['Outrun','Arial Black','ff529f fde758 42fcff f89dff 180c31','Slanted neon · magenta shadows'],
+['Green Room','Consolas','e2ffb0 89fc85 65ffcc c1ff68 03190e','Phosphor calibration ticks'],
+['Prizefighter','Georgia','ff6356 ffd887 fff4cc ffe298 2b0e16','Gold inset'],
+['White Label','Segoe UI','ff715e d3fa63 75e5ff ffffff 101822','Open type · no outer boxes'],
+['Coin Op','Courier New','ff6b38 fcf251 47f8f8 fff073 191153','Pixel blocks'],
+['Hazmat','Bahnschrift','ff7755 ffd748 fffbea ffd748 161614','Slanted safety stripes'],
+['Super Sport','Trebuchet MS','fe6165 e1ff59 39eee1 8bf4ff 032b51','Rounded broadcast panels · speed lines'],
+['Ink Riot','Comic Sans MS','ff5047 fef346 55d5ff ffffef 17131c','Heavy comic ink'],
+['Cryo Lab','Verdana','ff9189 b6feec 80deff a4deff 07182d','Fine calibration ticks']
+]
+const $=id=>document.getElementById(id),voices=VOICE_DATA,key='qd-medals-03'+$('seed').textContent
+let data=JSON.parse($('seed').textContent),active=3,index=0,all=false,limited=true,paused=false
+try{data=JSON.parse(localStorage.getItem(key))||data}catch{}
+let aura=true,forward=false,extra=JSON.parse($('extra').textContent),tier=2,rank=1
+try{extra=JSON.parse(localStorage.getItem(key+'extra'+$('extra').textContent))||extra}catch{}
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+function hud(i){
+ const [name,font,pal]=themes[i], [red,green,blue,gold,dark]=pal.split(' ').map(x=>'#'+x)
+ const txt=(x,y,size,value,col='#fff',anchor='start',fit=0)=>'<text x="'+x+'" y="'+y+'" font-size="'+size+'" fill="'+col+'" text-anchor="'+anchor+'" font-weight="'+(i===4?600:900)+'" '+(fit?'textLength="'+fit+'" lengthAdjust="spacingAndGlyphs"':'')+'>'+esc(value)+'</text>'
+ const rect=(x,y,w,h,c,r=0,b='none',sw=2)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+c+'" stroke="'+b+'" stroke-width="'+sw+'"/>'
+ const path=(d,c,b='none',w=2)=>'<path d="'+d+'" fill="'+c+'" stroke="'+b+'" stroke-width="'+w+'"/>'
+ const gradient='url(#v'+i+')'
+ let s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" font-family="'+font+',sans-serif"><defs><linearGradient id="v'+i+'" x2="0" y2="1"><stop stop-opacity=".4"/><stop offset=".42" stop-opacity="0"/><stop offset=".64" stop-opacity="0"/><stop offset="1" stop-color="#010514" stop-opacity=".87"/></linearGradient></defs>'+rect(0,0,1600,900,gradient)
+ s+='<g style="filter:drop-shadow(0 2px 3px #000)">'
+ const skew=[-12,-23,0,-5,0,0,-18,-24,-8,-14][i]
+ function bar(x,y,w,h,f,c,count){
+ let n=[count,1,28,5,1,14,9,3,6,18][i],r=[2,8,0,12,18,0,1,16,3,4][i]
+ let b='<g transform="translate('+x+' '+y+') skewX('+skew+')">'
+ for(let j=0;j<n;j++){
+ let k=Math.min(1,Math.max(0,f*n-j)),dx=j*w/n,ww=w/n-(n>1?4:0)
+ b+=rect(dx,0,ww,h,'#030b19b8',r,i===4?'none':c+'99',i===8?4:1.5)
+ if(k)b+=rect(dx,0,k*ww,h,c,r)+rect(dx+1,3,Math.max(0,k*ww-2),h*.19,'#ffffff5c',r)
+ }
+ return b+'</g>'}
+ s+=txt(67,68,20,'B.I.C.E.P.S.   /   07',gold,'start',200)
+ let [n,label]=data[active]||[0,'']
+ function badge(x,y,c,k){
+ let points=Array.from({length:10},(_,j)=>{let a=j*Math.PI/5,r=j%2?9:20;return Math.sin(a)*r+','+(-Math.cos(a)*r)}).join(' ')
+ return '<g transform="translate('+x+' '+y+')">'+path('M-20 2L-29 38L0 26L29 38L20 2Z',dark,c,2)+'<circle r="27" stroke="'+c+'" stroke-width="5" fill="'+dark+'"/>'+(k?'<polygon fill="'+c+'" points="'+points+'"/>':path('M-18 -12L0 0L18 -12V-2L0 11L-18 -2ZM-14 6L0 15L14 6V13L0 21L-14 13Z',c))+'</g>'}
+ s+=badge(92,546,gold,1)+badge(160,546,blue,0)+txt(206,544,29,label.toUpperCase(),gold,'start',Math.min(447,Math.max(130,label.length*17)))+txt(206,573,19,n+' KILL STREAK')
+ s+=txt(68,631,23,aura?'PURE AURA':'AURA CHARGE',gold)+txt(424,631,21,aura?'3.2s':'65%',gold,'end')+bar(68,641,358,27,.65,gold,8)
+ s+=txt(68,706,22,'STEROIDS',green)+txt(426,706,22,extra[1][tier].toUpperCase(),green,'end',Math.min(210,extra[1][tier].length*14))+bar(68,717,358,30,[.12,.31,.59,.83,1][tier],green,4)
+ s+=txt(68,790,22,'HEALTH',red)+txt(426,790,26,'84','white','end')+bar(68,818,358,38,.84,red,6)
+ if(aura)s+=bar(68,798,358,15,.72,'#67efff',6)+txt(200,790,16,'OVERSHIELD','#8bffff')
+ s+=txt(1528,430,94,'×'+[5,10,15,20][rank],gold,'end')+bar(1330,448,198,9,.71,gold,1)+txt(1528,487,22,extra[0][rank].toUpperCase(),'white','end',Math.min(292,extra[0][rank].length*13))
+ s+=path('M779 450h12m18 0h12M800 429v12m0 18v12','none','#fff',3)+rect(798,448,4,4,gold)
+ s+='<g transform="translate(1222 789) skewX('+skew+')">'
+ for(let j=0;j<20;j++)s+='<g transform="translate('+(j*15.5)+' 0)">'+path('M0 14L2 7L5 0L8 7L10 14V44H0ZM0 47H10V52H0Z',!limited||j<13?gold:'#07121da6',!limited||j<13?'#fffcdd':'#abbcd7',1)+'</g>'
+ s+='</g>'+txt(1528,769,19,limited?'AMMO':'∞   UNLIMITED',gold,'end')
+ if(limited)s+=rect(678,529,244,17,'#000b',8)+rect(680+(forward?139:62),530,39,15,green,3)+'<g class="sweep">'+rect(677,523,6,29,'white',2)+'</g>'+txt(800,576,19,'[ R ]   RELOAD',gold,'middle')
+ return s+'</g></svg>'
+}
+$('aura').onclick=()=>{aura=!aura;$('aura').textContent=aura?'End Aura':'Activate Aura';draw()}
+$('way').onclick=()=>{forward=!forward;$('way').textContent=forward?'Reload →':'Reload ←';document.body.classList.toggle('forward',forward);draw()}
+function names(){ $('additional').replaceChildren()
+ extra.forEach((group,j)=>{let d=document.createElement('div');d.innerHTML='<h2>'+['Multiplier streaks','Steroid levels'][j]+'</h2>'
+ group.forEach((v,k)=>{let l=document.createElement('label'),b=document.createElement('button'),inp=document.createElement('input')
+ b.textContent=j?[0,25,50,75,100][k]+'%':'×'+[5,10,15,20][k];b.onclick=()=>{if(j)tier=k;else rank=k;select(index);scrollTo(0,0)}
+ inp.value=v;inp.maxLength=32;inp.oninput=()=>{extra[j][k]=inp.value;if(j)tier=k;else rank=k;try{localStorage.setItem(key+'extra'+$('extra').textContent,JSON.stringify(extra))}catch{}draw()}
+ l.append(b,inp);d.append(l)});$('additional').append(d)})}
+names()
+function draw(){
+ $('wall').hidden=!all;$('focus').hidden=all
+ const area=all?$('wall'):$('focus');area.innerHTML=''
+ themes.forEach(([title,font,pal,detail],i)=>{if(!all&&index!==i)return
+ const a=document.createElement('article');a.innerHTML='<figure>'+hud(i)+'</figure><p><b>'+String(i+1).padStart(2,'0')+' / '+title.toUpperCase()+'</b> &nbsp; '+font+' · '+detail+'</p>';area.append(a);a.onclick=()=>select(i)})
+ Array.from($('tabs').children).forEach((b,i)=>b.classList.toggle('on',!all&&index===i));$('grid').classList.toggle('on',all)
+}
+function select(i){all=false;index=i;draw()}
+themes.forEach(([t],i)=>{let b=document.createElement('button');b.textContent=(i+1)+' '+t;b.onclick=()=>select(i);$('tabs').append(b)})
+$('grid').onclick=()=>{all=!all;draw()}
+$('motion').onclick=()=>{paused=!paused;document.body.classList.toggle('pause',paused);$('motion').textContent=paused?'Animate reload':'Pause reload'}
+$('limited').onclick=()=>{limited=!limited;$('limited').textContent=limited?'Show unlimited':'Show reload';draw()}
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='ArrowRight'||e.key==='ArrowLeft')select((index+(e.key==='ArrowRight'?1:9))%10)})
+function valid(){let ok=data.every(([k,n])=>Number.isInteger(k)&&k>0&&k<=9999&&n.trim())&&new Set(data.map(r=>r[0])).size===data.length
+ $('note').textContent=ok?'':'Use unique counts from 1 to 9999 and enter every name.';return ok}
+function update(){if(valid())try{localStorage.setItem(key,JSON.stringify(data))}catch{$('note').textContent='Save an edited copy to keep changes.'}draw()}
+function edit(){
+ $('rows').replaceChildren()
+ data.forEach(([n,label],i)=>{let row=$('rows').insertRow()
+ let num=document.createElement('input'),name=document.createElement('input');num.type='number';num.min=1;num.max=9999;num.value=n;name.value=label;name.maxLength=45
+ num.setAttribute('aria-label','Kills row '+(i+1));name.setAttribute('aria-label','Medal row '+(i+1))
+ row.insertCell().append(num);row.insertCell().append(name);let voice=row.insertCell();voice.textContent=voices[n]||'Rotating callout'
+ num.oninput=()=>{data[i][0]=+num.value;voice.textContent=voices[num.value]||'Rotating callout';update()}
+ name.oninput=()=>{data[i][1]=name.value;update()}
+ let b=document.createElement('button');b.textContent='View';b.onclick=()=>{active=i;select(index);scrollTo(0,0)}
+ let del=document.createElement('button');del.textContent='−';del.title='Remove row';del.disabled=data.length===1;del.onclick=()=>{data.splice(i,1);active=Math.min(active,data.length-1);edit();update()}
+ row.insertCell().append(b,del)})
+}
+$('add').onclick=()=>{data.push([Math.max(...data.map(x=>x[0]))+5,'New medal']);edit();update()}
+function download(file,content,type){if(!valid())return;let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type}));a.download=file;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+$('export').onclick=()=>download('medals.json',JSON.stringify({medals:{named_streaks:Object.fromEntries(data)}},null,2),'application/json')
+$('csv').onclick=()=>download('medals.csv','Trigger,Name\r\n'+[...data,...extra[0].map((v,i)=>['x'+(i+1)*5,v]),...extra[1].map((v,i)=>['Stage '+i*25,v])].map(([k,v])=>k+',"'+v.replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"').join('\r\n'),'text/csv')
+$('save').onclick=()=>{let d=document.documentElement.cloneNode(true);d.querySelector('body').removeAttribute('style');d.querySelector('body').removeAttribute('class');for(let id of ['rows','focus','wall','tabs','additional'])d.querySelector('#'+id).replaceChildren();d.querySelector('#seed').textContent=JSON.stringify(data).replaceAll('<','\\u003c');d.querySelector('#extra').textContent=JSON.stringify(extra).replaceAll('<','\\u003c');d.querySelector('#way').textContent='Reload ←';d.querySelector('#aura').textContent='End Aura';d.querySelector('#motion').textContent='Pause reload';d.querySelector('#limited').textContent='Show unlimited';download('Arcade-Edited.html','<!doctype html>'+d.outerHTML,'text/html')}
+active=Math.min(active,data.length-1);edit();draw()
+</script></html>
+
+

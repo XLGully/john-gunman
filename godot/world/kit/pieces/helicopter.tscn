@@ -1,0 +1,8 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://world/kit/kit_prop.gd" id="1_abpgs"]
+
+[node name="Helicopter" type="MeshInstance3D"]
+script = ExtResource("1_abpgs")
+kind = 6
+look = 3

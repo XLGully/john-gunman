@@ -1,0 +1,10 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://world/kit/kit_room.gd" id="1_u36s3"]
+
+[node name="Cavechamber" type="MeshInstance3D"]
+script = ExtResource("1_u36s3")
+width = 5
+depth = 5
+height = 10
+look = 2

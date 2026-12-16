@@ -6,3 +6,8 @@
 **/*.tmp
 godot/addons/godot_mcp/
 **/*.blend1
+
+# Original source models: large, kept on the PC only
+art-source/
+**/.godot/
+**/__pycache__/

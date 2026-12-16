@@ -1,0 +1,155 @@
+class_name HypeAnnouncer
+extends CanvasLayer
+## Voiced medal callouts, Wakaliwood "deadly commando" style. ONLY medals speak
+## (director, decisions log #32): kill-streak medals at every 5 up to 50 (then a
+## "beyond" line every 10), and multiplier milestones x5/x10/x15/x20. A multiplier
+## callout beats a streak callout on the same kill. Big yellow subtitle plus the OS
+## text-to-speech voice (placeholder until recorded VO). Lines live in
+## res://data/announcer.json, numbers in tuning "announcer.*". F3 mutes/unmutes.
+
+const LINES_PATH := "res://data/announcer.json"
+
+## F4 in the HUD hides the big callout text (the voice still plays unless F3 mutes it).
+static var text_visible := true
+
+var _streak: Dictionary = {}
+var _beyond: Array = []
+var _mult: Dictionary = {}
+var _label: Label
+var _show_t := 0.0
+var _muted := false
+var _voice := ""
+var _local_player: Node
+var _last_streak := 0
+var _best_mult_called := 0
+
+
+func _ready() -> void:
+	layer = 40
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_load_lines()
+	_build_label()
+	_pick_voice()
+	Events.combo_changed.connect(_on_combo_changed)
+	Events.one_liner_said.connect(_on_one_liner)
+
+
+func bind_player(p: Node) -> void:
+	_local_player = p
+
+
+## The aura quip (text is on the HUD): same voice, dropped low and slow.
+func _on_one_liner(p: Node, line: String) -> void:
+	if (_local_player != null and p != _local_player) or _muted or _voice == "" or not Tuning.get_bool("announcer.enabled"):
+		return
+	if DisplayServer.tts_is_speaking():
+		DisplayServer.tts_stop()
+	DisplayServer.tts_speak(line, _voice, Tuning.get_int("announcer.tts_volume"),
+		Tuning.get_float("announcer.quip_pitch"), Tuning.get_float("announcer.quip_rate"))
+
+
+func _on_combo_changed(p: Node, streak: int, mult: float) -> void:
+	if _local_player != null and p != _local_player:
+		return
+	if streak == 0:
+		_last_streak = 0
+		_best_mult_called = 0
+		return
+	var line := ""
+	# multiplier milestone (only the first time this combo crosses it)
+	var milestones: Array = _mult.keys()
+	milestones.sort_custom(func(a: Variant, b: Variant) -> bool: return int(a) > int(b))
+	for k: Variant in milestones:
+		var m := int(k)
+		if mult >= float(m) and m > _best_mult_called:
+			_best_mult_called = m
+			line = str(_mult[k])
+			break
+	# streak medal
+	var every := maxi(Tuning.get_int("combo.medal_every_kills"), 1)
+	if line == "" and streak > _last_streak and streak % every == 0:
+		if _streak.has(str(streak)):
+			line = str(_streak[str(streak)])
+		elif streak > 50 and streak % 10 == 0 and not _beyond.is_empty():
+			line = str(_beyond[randi() % _beyond.size()])
+	_last_streak = streak
+	if line != "":
+		_say(line)
+
+
+func _process(delta: float) -> void:
+	if _show_t <= 0.0:
+		return
+	var dt := delta / maxf(Engine.time_scale, 0.05)  # real time, slow-mo safe
+	_show_t -= dt
+	var k := clampf(_show_t / Tuning.get_float("announcer.show_s"), 0.0, 1.0)
+	_label.modulate.a = minf(1.0, k * 4.0)
+	_label.scale = _label.scale.lerp(Vector2.ONE, minf(1.0, dt * 14.0))
+	if _show_t <= 0.0:
+		_label.visible = false
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if key != null and key.pressed and not key.echo and key.physical_keycode == KEY_F3:
+		_muted = not _muted
+		if _muted and _voice != "" and DisplayServer.tts_is_speaking():
+			DisplayServer.tts_stop()
+		Events.hud_message.emit(null, "Medal voice %s (F3)" % ("muted" if _muted else "on"), 1.5)
+
+
+func _say(line: String) -> void:
+	if not Tuning.get_bool("announcer.enabled"):
+		return
+	_label.text = line
+	_label.visible = text_visible
+	_label.modulate.a = 1.0
+	_label.pivot_offset = _label.size * 0.5
+	_label.scale = Vector2.ONE * 1.7
+	_label.rotation = deg_to_rad(randf_range(-4.0, 4.0))
+	_show_t = Tuning.get_float("announcer.show_s")
+	if _muted or _voice == "":
+		return
+	if DisplayServer.tts_is_speaking():
+		DisplayServer.tts_stop()
+	DisplayServer.tts_speak(line.to_lower(), _voice, Tuning.get_int("announcer.tts_volume"),
+		Tuning.get_float("announcer.tts_pitch"), Tuning.get_float("announcer.tts_rate"))
+
+
+func _pick_voice() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	if not ProjectSettings.get_setting("audio/general/text_to_speech", false):
+		return
+	var voices := DisplayServer.tts_get_voices_for_language("en")
+	if not voices.is_empty():
+		_voice = voices[0]
+
+
+func _load_lines() -> void:
+	var f := FileAccess.open(LINES_PATH, FileAccess.READ)
+	if f == null:
+		push_error("HypeAnnouncer: missing %s" % LINES_PATH)
+		return
+	var d: Variant = JSON.parse_string(f.get_as_text())
+	if d is Dictionary:
+		_streak = (d as Dictionary).get("streak", {})
+		_beyond = (d as Dictionary).get("streak_beyond", [])
+		_mult = (d as Dictionary).get("mult", {})
+
+
+func _build_label() -> void:
+	_label = Label.new()
+	_label.anchor_left = 0.1
+	_label.anchor_right = 0.9
+	_label.anchor_top = 0.16
+	_label.anchor_bottom = 0.26
+	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_label.add_theme_font_size_override("font_size", 60)
+	_label.add_theme_color_override("font_color", Color(1.0, 0.92, 0.15))
+	_label.add_theme_color_override("font_outline_color", Color.BLACK)
+	_label.add_theme_constant_override("outline_size", 16)
+	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_label.visible = false
+	add_child(_label)

@@ -1,0 +1,9 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://world/kit/kit_tunnel.gd" id="1_3lh6a"]
+
+[node name="Metrotunnel" type="MeshInstance3D"]
+script = ExtResource("1_3lh6a")
+cells = 4
+tracks = true
+look = 1
