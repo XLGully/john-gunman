@@ -2,7 +2,7 @@ extends CanvasLayer
 ## Runs above the paused level picker. The player's clock drives the captions.
 signal completed
 
-const TRACK := "res://audio/voice/opening.wav"
+const TRACK := "res://audio/voice/opening.mp3"
 const CUES := [
 	[1.65,5.959,"STEVE: John. You ever heard of a man named Viktor Trenbolov?"],
 	[6.189,7.932,"JOHN: The Anabolian?"],
