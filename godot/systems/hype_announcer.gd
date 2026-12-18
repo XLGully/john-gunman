@@ -1,6 +1,6 @@
 class_name HypeAnnouncer
 extends CanvasLayer
-## Kill streaks speak every five kills through 50, then every ten.
+## Kill streaks speak every five kills through 60, then every ten.
 ## Multiplier changes never interrupt a streak. F3 toggles speech.
 const LINES_PATH := "res://data/announcer.json"
 
@@ -8,6 +8,7 @@ const LINES_PATH := "res://data/announcer.json"
 static var text_visible := true
 
 var _streak: Dictionary = {}
+var _streak_voice: Dictionary = {}
 var _beyond: Array = []
 var _label: Label
 var _show_t := 0.0
@@ -52,11 +53,11 @@ func _on_combo_changed(p: Node, streak: int, _multiplier: float) -> void:
 	if streak > _last_streak and streak % every == 0:
 		if _streak.has(str(streak)):
 			line = str(_streak[str(streak)])
-		elif streak > 50 and streak % 10 == 0 and not _beyond.is_empty():
+		elif streak > 60 and streak % 10 == 0 and not _beyond.is_empty():
 			line = str(_beyond[randi() % _beyond.size()])
 	_last_streak = streak
 	if line != "":
-		_say(line)
+		_say(line, str(_streak_voice.get(str(streak), line)))
 
 
 func _process(delta: float) -> void:
@@ -80,7 +81,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		Events.hud_message.emit(null, "Medal voice %s (F3)" % ("muted" if _muted else "on"), 1.5)
 
 
-func _say(line: String) -> void:
+func _say(line: String, spoken: String) -> void:
 	if not Tuning.get_bool("announcer.enabled"):
 		return
 	_label.text = line
@@ -94,7 +95,7 @@ func _say(line: String) -> void:
 		return
 	if DisplayServer.tts_is_speaking():
 		DisplayServer.tts_stop()
-	DisplayServer.tts_speak(line.to_lower(), _voice, Tuning.get_int("announcer.tts_volume"),
+	DisplayServer.tts_speak(spoken.to_lower(), _voice, Tuning.get_int("announcer.tts_volume"),
 		Tuning.get_float("announcer.tts_pitch"), Tuning.get_float("announcer.tts_rate"))
 
 
@@ -116,6 +117,7 @@ func _load_lines() -> void:
 	var d: Variant = JSON.parse_string(f.get_as_text())
 	if d is Dictionary:
 		_streak = (d as Dictionary).get("streak", {})
+		_streak_voice = (d as Dictionary).get("streak_voice", {})
 		_beyond = (d as Dictionary).get("streak_beyond", [])
 
 

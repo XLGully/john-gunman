@@ -169,7 +169,7 @@
     "solo_auto_revive": true
   },
   "medals": {
-    "named_streaks": {},
+    "named_streaks": {"55": "GENEVA SUGGESTION"},
     "splash_threshold": 100,
     "lost_it_all_kills": 100
   },
