@@ -27,6 +27,8 @@ var force_fire := false  ## autopilot / tests hold the trigger with this
 var god_mode := false    ## autopilot only
 var bot_move_dir := Vector3.ZERO  ## autopilot / future AI teammates: world-space walk direction (replaces WASD)
 
+var _quips := AuraQuips.new()
+var _last_medal_ms := -3000
 var combo: Combo
 var aura: Aura
 var style: StyleActions
@@ -347,7 +349,7 @@ func try_activate_aura() -> bool:
 	if aura.try_activate():
 		if m60.reloading:
 			m60.refill()  # no fumbling with belts during the blowout
-		Events.one_liner_said.emit(self, AuraQuips.pick(true))
+		Events.one_liner_said.emit(self, _quips.pick(true))
 		return true
 	Events.hud_message.emit(self, "Aura not full yet", 1.0)
 	return false
@@ -543,17 +545,30 @@ func _on_enemy_killed(_enemy: Node3D, killer: Node, is_captain: bool, cause: Str
 	aura.add_charge(last_kill_score)
 	aura.on_kill()
 	juice.add(Tuning.get_float("juice.per_captain" if is_captain else "juice.per_kill"))
+	if cause in ["grenade", "prop", "explosive_tip"]:
+		# Let every kill in this blast register before checking for a medal.
+		_try_blast_quip.call_deferred(cause)
+
+
+func _try_blast_quip(cause: String) -> void:
+	var now := Time.get_ticks_msec()
+	if downed or aura.is_active() or now - _last_medal_ms < 3000:
+		return
+	var line := _quips.blast_line(cause, now)
+	if not line.is_empty():
+		Events.one_liner_said.emit(self, line)
 
 
 func _on_medal(p: Node, _medal: String, _big: bool) -> void:
 	if p == self:
+		_last_medal_ms = Time.get_ticks_msec()
 		juice.add(Tuning.get_float("juice.per_medal"))
 
 
 func _on_aura_finished(power: float) -> void:
 	combo.frozen = false
 	if not downed:
-		Events.one_liner_said.emit(self, AuraQuips.pick(false))
+		Events.one_liner_said.emit(self, _quips.pick(false))
 	Explosion.detonate(self, global_position + Vector3.UP, Tuning.get_float("aura.end_shockwave_radius_m") * power,
 		Tuning.get_float("aura.end_shockwave_damage"), self, GameConst.HIT_SHOCKWAVE,
 		Tuning.get_float("aura.end_shockwave_launch_mult"))

@@ -1,12 +1,7 @@
 class_name HypeAnnouncer
 extends CanvasLayer
-## Voiced medal callouts, Wakaliwood "deadly commando" style. ONLY medals speak
-## (director, decisions log #32): kill-streak medals at every 5 up to 50 (then a
-## "beyond" line every 10), and multiplier milestones x5/x10/x15/x20. A multiplier
-## callout beats a streak callout on the same kill. Big yellow subtitle plus the OS
-## text-to-speech voice (placeholder until recorded VO). Lines live in
-## res://data/announcer.json, numbers in tuning "announcer.*". F3 mutes/unmutes.
-
+## Kill streaks speak every five kills through 50, then every ten.
+## Multiplier changes never interrupt a streak. F3 toggles speech.
 const LINES_PATH := "res://data/announcer.json"
 
 ## F4 in the HUD hides the big callout text (the voice still plays unless F3 mutes it).
@@ -14,14 +9,12 @@ static var text_visible := true
 
 var _streak: Dictionary = {}
 var _beyond: Array = []
-var _mult: Dictionary = {}
 var _label: Label
 var _show_t := 0.0
 var _muted := false
 var _voice := ""
 var _local_player: Node
 var _last_streak := 0
-var _best_mult_called := 0
 
 
 func _ready() -> void:
@@ -48,26 +41,15 @@ func _on_one_liner(p: Node, line: String) -> void:
 		Tuning.get_float("announcer.quip_pitch"), Tuning.get_float("announcer.quip_rate"))
 
 
-func _on_combo_changed(p: Node, streak: int, mult: float) -> void:
+func _on_combo_changed(p: Node, streak: int, _multiplier: float) -> void:
 	if _local_player != null and p != _local_player:
 		return
 	if streak == 0:
 		_last_streak = 0
-		_best_mult_called = 0
 		return
 	var line := ""
-	# multiplier milestone (only the first time this combo crosses it)
-	var milestones: Array = _mult.keys()
-	milestones.sort_custom(func(a: Variant, b: Variant) -> bool: return int(a) > int(b))
-	for k: Variant in milestones:
-		var m := int(k)
-		if mult >= float(m) and m > _best_mult_called:
-			_best_mult_called = m
-			line = str(_mult[k])
-			break
-	# streak medal
 	var every := maxi(Tuning.get_int("combo.medal_every_kills"), 1)
-	if line == "" and streak > _last_streak and streak % every == 0:
+	if streak > _last_streak and streak % every == 0:
 		if _streak.has(str(streak)):
 			line = str(_streak[str(streak)])
 		elif streak > 50 and streak % 10 == 0 and not _beyond.is_empty():
@@ -135,7 +117,6 @@ func _load_lines() -> void:
 	if d is Dictionary:
 		_streak = (d as Dictionary).get("streak", {})
 		_beyond = (d as Dictionary).get("streak_beyond", [])
-		_mult = (d as Dictionary).get("mult", {})
 
 
 func _build_label() -> void:

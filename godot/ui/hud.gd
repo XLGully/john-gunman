@@ -91,7 +91,7 @@ func _ready() -> void:
 	_mass_fill = _mass_bar.get_theme_stylebox("fill") as StyleBoxFlat
 	_place(_mass_bar, 0, 1, 0, 1, 24, -20, 444, -14)
 	_root.add_child(_mass_bar)
-	_mass_label = _label("MASS 1", 20, GREEN)
+	_mass_label = _label("NATTY  1", 20, GREEN)
 	_place(_mass_label, 0, 1, 0, 1, 456, -34, 760, -6)
 	_root.add_child(_mass_label)
 	_aura_label = _label("AURA 0%", 24, GOLD)
@@ -128,7 +128,7 @@ func _ready() -> void:
 	_root.add_child(_flow_pop)
 	Events.flow_chained.connect(_on_flow)
 	Events.reload_beat.connect(_on_reload_beat)
-	Events.juice_stage_changed.connect(_on_mass_stage)
+	Events.juice_rank_changed.connect(_on_mass_rank)
 	_build_reload_bar()
 	_prompt_label = _label("", 30, CYAN)
 	_place(_prompt_label, 0, 1, 0, 1, 24, -262, 700, -222)
@@ -235,7 +235,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if key != null and key.pressed and not key.echo and key.physical_keycode == KEY_F4:
 		# F4: hide / show the multiplier number, medal and style pops and the big medal callouts
 		HypeAnnouncer.text_visible = not HypeAnnouncer.text_visible  # persists across F5 restarts
-		_flash(_message_label, "Medal and multiplier text %s (F4)" % ("on" if HypeAnnouncer.text_visible else "off"), 1.5)
+		_flash(_message_label, "Medal text %s (F4)" % ("on" if HypeAnnouncer.text_visible else "off"), 1.5)
 		return
 	if event.is_action_pressed("toggle_help"):
 		_help_wanted = not _help_wanted
@@ -306,7 +306,7 @@ func _process(delta: float) -> void:
 
 	var j := player.juice
 	_mass_bar.value = j.ratio()
-	_mass_label.text = "CRITICAL MASS" if j.is_critical() else "MASS %d" % floori(j.mass)
+	_mass_label.text = "%s  %d" % [Juice.RANK_NAMES[j.rank_index], floori(j.mass)]
 	_mass_fill.bg_color = GREEN.lerp(Color(1.0, 0.45, 0.2), 0.5 + 0.5 * sin(_t * 8.0)) if j.is_critical() else GREEN
 	_update_reload_bar(player.m60)
 	_health_bar.value = player.health_ratio()
@@ -391,9 +391,9 @@ func _on_flow(p: Node, links: int, names: Array, gain: float) -> void:
 	_pop(_flow_pop)
 
 
-func _on_mass_stage(p: Node, stage: int, up: bool) -> void:
+func _on_mass_rank(p: Node, rank_index: int, up: bool) -> void:
 	if _for_me(p) and up:
-		_flash(_message_label, Juice.STAGE_NAMES[stage], 2.5)
+		_flash(_message_label, Juice.RANK_NAMES[rank_index], 2.5)
 
 
 # --- belt reload: a marker runs along the bar, hit R inside the zone
