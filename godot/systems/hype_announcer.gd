@@ -9,7 +9,18 @@ static var text_visible := true
 
 var _streak: Dictionary = {}
 var _streak_voice: Dictionary = {}
+var _callout: HBoxContainer
+var _icon: TextureRect
 var _label: Label
+const MEDALS := {
+	5: preload("res://ui/medals/excessive_force.svg"),
+	10: preload("res://ui/medals/international_incident.svg"),
+	20: preload("res://ui/medals/geneva_suggestion.svg"),
+	30: preload("res://ui/medals/last_action_hero.svg"),
+	40: preload("res://ui/medals/singularity.svg"),
+	50: preload("res://ui/medals/extinction_level_event.svg"),
+}
+
 var _show_t := 0.0
 var _muted := false
 var _voice := ""
@@ -52,7 +63,7 @@ func _on_combo_changed(p: Node, streak: int, _multiplier: float) -> void:
 		line = str(_streak.get(str(streak), ""))
 	_last_streak = streak
 	if line != "":
-		_say(line, str(_streak_voice.get(str(streak), line)))
+		_say(streak, line, str(_streak_voice.get(str(streak), line)))
 
 
 func _process(delta: float) -> void:
@@ -61,10 +72,11 @@ func _process(delta: float) -> void:
 	var dt := delta / maxf(Engine.time_scale, 0.05)  # real time, slow-mo safe
 	_show_t -= dt
 	var k := clampf(_show_t / Tuning.get_float("announcer.show_s"), 0.0, 1.0)
-	_label.modulate.a = minf(1.0, k * 4.0)
-	_label.scale = _label.scale.lerp(Vector2.ONE, minf(1.0, dt * 14.0))
+	_callout.visible = text_visible
+	_callout.modulate.a = minf(1.0, k * 4.0)
+	_callout.scale = _callout.scale.lerp(Vector2.ONE, minf(1.0, dt * 14.0))
 	if _show_t <= 0.0:
-		_label.visible = false
+		_callout.visible = false
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -76,15 +88,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		Events.hud_message.emit(null, "Medal voice %s (F3)" % ("muted" if _muted else "on"), 1.5)
 
 
-func _say(line: String, spoken: String) -> void:
+func _say(streak: int, line: String, spoken: String) -> void:
 	if not Tuning.get_bool("announcer.enabled"):
 		return
-	_label.text = line
-	_label.visible = text_visible
-	_label.modulate.a = 1.0
-	_label.pivot_offset = _label.size * 0.5
-	_label.scale = Vector2.ONE * 1.7
-	_label.rotation = deg_to_rad(randf_range(-4.0, 4.0))
+	_icon.texture = MEDALS.get(streak)
+	_icon.visible = _icon.texture != null
+	_label.text = line.trim_suffix("!")
+	_callout.visible = text_visible
+	_callout.modulate.a = 1.0
+	_layout_callout()
+	_callout.scale = Vector2.ONE * (1.18 if streak == 50 else 1.1)
 	_show_t = Tuning.get_float("announcer.show_s")
 	if _muted or _voice == "":
 		return
@@ -116,17 +129,34 @@ func _load_lines() -> void:
 
 
 func _build_label() -> void:
+	_callout = HBoxContainer.new()
+	_callout.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_callout.alignment = BoxContainer.ALIGNMENT_CENTER
+	_callout.add_theme_constant_override("separation", 8)
+	add_child(_callout)
+	_icon = TextureRect.new()
+	_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_callout.add_child(_icon)
 	_label = Label.new()
-	_label.anchor_left = 0.1
-	_label.anchor_right = 0.9
-	_label.anchor_top = 0.16
-	_label.anchor_bottom = 0.26
-	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_label.add_theme_font_size_override("font_size", 60)
-	_label.add_theme_color_override("font_color", Color(1.0, 0.92, 0.15))
-	_label.add_theme_color_override("font_outline_color", Color.BLACK)
-	_label.add_theme_constant_override("outline_size", 16)
 	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_label.visible = false
-	add_child(_label)
+	_label.add_theme_color_override("font_outline_color", Color.BLACK)
+	_label.add_theme_constant_override("outline_size", 6)
+	_callout.add_child(_label)
+	_callout.visible = false
+	get_viewport().size_changed.connect(_layout_callout)
+
+
+func _layout_callout() -> void:
+	var viewport := get_viewport().get_visible_rect().size
+	var side := clampf(viewport.x * 0.06, 56.0, 96.0)
+	_icon.custom_minimum_size = Vector2.ONE * side
+	var font := _label.get_theme_font("font")
+	var width := font.get_string_size(_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 36).x
+	var fit := minf(1.0, (viewport.x * 0.8 - side - 8.0) / maxf(width, 1.0))
+	_label.add_theme_font_size_override("font_size", maxi(10, floori(36.0 * fit)))
+	_callout.reset_size()
+	_callout.pivot_offset = _callout.size * 0.5
+	_callout.position = Vector2(viewport.x * 0.5, viewport.y * 0.23) - _callout.pivot_offset

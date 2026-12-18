@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 120 120" fill="#ff862c">
+<defs><linearGradient id="rim" x1="0" y1="0" x2=".23" y2="1">
+<stop stop-color="#fff"/><stop offset=".25" stop-color="#ff862c"/><stop offset=".48" stop-color="#fff"/><stop offset=".54" stop-color="#ff862c"/><stop offset="1" stop-color="#ff862c"/>
+</linearGradient></defs>
+<path d="M34 63H86V115L60 105 34 115Z" stroke="#06101b" stroke-width="3" fill="#13253a"/>
+<path d="M37 76H44V110L37 113Z M76 76H83V113L76 110Z"/>
+<polygon points="60.00,9.00 83.00,15.16 99.84,32.00 106.00,55.00 99.84,78.00 83.00,94.84 60.00,101.00 37.00,94.84 20.16,78.00 14.00,55.00 20.16,32.00 37.00,15.16" stroke="#050b14" stroke-width="3" fill="url(#rim)"/>
+<circle cx="60" cy="55" r="38" fill="#071424" stroke="#09101b" stroke-width="2"/>
+<circle cx="60" cy="55" r="34" fill="none" stroke="#ff862c" stroke-width="2" stroke-dasharray="49.4 4" stroke-dashoffset="-2"/>
+<path d="M42 58 30 49 44 51 39 42 51 49 55 45 62 49 75 44 71 52 84 49 75 58 87 62 74 66 80 75 66 71 60 81 54 71 41 76 45 67 32 64Z"/><g stroke="#081422" stroke-width="1.8" transform="rotate(15 59 43)"><path d="M49 53V34H71V46L67 53V59H51Z"/><rect x="49" y="31" width="6" height="11" rx="2"/><rect x="55" y="29" width="6" height="12" rx="2"/><rect x="61" y="30" width="6" height="12" rx="2"/><rect x="67" y="33" width="6" height="11" rx="2"/><path d="M49 53 45 47V39Q45 37 48 37H60V41L54 43 58 48"/></g>
+<path d="M39 100L43 80H77L81 100Z" fill="#07131f" stroke="#ff862c" stroke-width="2"/>
+<g fill="white"><path fill-rule="evenodd" transform="translate(55 83)" d="M0 0H10V3H3V5H8L10 7V12L8 14H0V11H7V8H0Z"/></g>
+</svg>

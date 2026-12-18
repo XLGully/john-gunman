@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 120 120" fill="#ffcb3d">
+<defs><linearGradient id="rim" x1="0" y1="0" x2=".23" y2="1">
+<stop stop-color="#fff"/><stop offset=".25" stop-color="#ffcb3d"/><stop offset=".48" stop-color="#fff"/><stop offset=".54" stop-color="#ffcb3d"/><stop offset="1" stop-color="#ffcb3d"/>
+</linearGradient></defs>
+<path d="M34 63H86V115L60 105 34 115Z" stroke="#06101b" stroke-width="3" fill="#13253a"/>
+<path d="M37 76H44V110L37 113Z M76 76H83V113L76 110Z"/>
+<polygon points="60.00,9.00 83.00,15.16 99.84,32.00 106.00,55.00 99.84,78.00 83.00,94.84 60.00,101.00 37.00,94.84 20.16,78.00 14.00,55.00 20.16,32.00 37.00,15.16" stroke="#050b14" stroke-width="3" fill="url(#rim)"/>
+<circle cx="60" cy="55" r="38" fill="#071424" stroke="#09101b" stroke-width="2"/>
+<circle cx="60" cy="55" r="34" fill="none" stroke="#ffcb3d" stroke-width="2" stroke-dasharray="49.4 4" stroke-dashoffset="-2"/>
+<path transform="rotate(45 60 55)" d="M56 25 60 20 64 25V32H56Z M56 34H64V85H56Z M55 87H65V90H55Z"/><path transform="rotate(-45 60 55)" d="M56 25 60 20 64 25V32H56Z M56 34H64V85H56Z M55 87H65V90H55Z"/><path stroke="#081422" stroke-width="2" d="M60 28 68 46 88 48 73 61 77 81 60 71 43 81 47 61 32 48 52 46Z"/>
+<path d="M39 100L43 80H77L81 100Z" fill="#07131f" stroke="#ffcb3d" stroke-width="2"/>
+<g fill="white"><path fill-rule="evenodd" transform="translate(49 83)" d="M0 0H8L10 2V6L9 7 10 8V12L8 14H0V11H7V9H3V5H7V3H0Z"/><path fill-rule="evenodd" transform="translate(61 83)" d="M1 0H8L10 2V12L8 14H1L0 12V2ZM3 3V11H7V3Z"/></g>
+</svg>

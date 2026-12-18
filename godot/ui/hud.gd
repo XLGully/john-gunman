@@ -346,13 +346,11 @@ func _on_wave_cleared(_section_index: int, _wave_index: int) -> void:
 func _on_medal(p: Node, medal: String, big: bool) -> void:
 	if not _for_me(p):
 		return
-	# Unnamed scoring ticks still award style windows and mass.
-	if medal.ends_with(" STREAK"):
+	# The announcer presents named streaks with their icons. Keep non-streak awards here.
+	if medal.get_slice("  ", 0).ends_with(" STREAK"):
 		return
-	# The main callout shows the title. Keep the smaller counter compact.
-	var counter := medal.get_slice("  ", 0)
 	_medal_pop.add_theme_font_size_override("font_size", 42 if big else 30)
-	_flash(_medal_pop, "MEDAL  " + counter, 3.0 if big else 1.8)
+	_flash(_medal_pop, "MEDAL  " + medal, 3.0 if big else 1.8)
 	_pop(_medal_pop, 1.7 if big else 1.4)
 	_medal_pop.self_modulate = Color(1.8, 1.8, 1.8, _medal_pop.self_modulate.a)  # white-hot, then gold
 	create_tween().set_ignore_time_scale(true).tween_property(_medal_pop, "self_modulate",

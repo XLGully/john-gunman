@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 120 120" fill="#53e2ff">
+<defs><linearGradient id="rim" x1="0" y1="0" x2=".23" y2="1">
+<stop stop-color="#fff"/><stop offset=".25" stop-color="#53e2ff"/><stop offset=".48" stop-color="#fff"/><stop offset=".54" stop-color="#53e2ff"/><stop offset="1" stop-color="#53e2ff"/>
+</linearGradient></defs>
+<path d="M34 63H86V115L60 105 34 115Z" stroke="#06101b" stroke-width="3" fill="#13253a"/>
+<path d="M37 76H44V110L37 113Z M76 76H83V113L76 110Z"/>
+<polygon points="60.00,9.00 83.00,15.16 99.84,32.00 106.00,55.00 99.84,78.00 83.00,94.84 60.00,101.00 37.00,94.84 20.16,78.00 14.00,55.00 20.16,32.00 37.00,15.16" stroke="#050b14" stroke-width="3" fill="url(#rim)"/>
+<circle cx="60" cy="55" r="38" fill="#071424" stroke="#09101b" stroke-width="2"/>
+<circle cx="60" cy="55" r="34" fill="none" stroke="#53e2ff" stroke-width="2" stroke-dasharray="49.4 4" stroke-dashoffset="-2"/>
+<circle cx="60" cy="55" r="22"/><g stroke="#081422" stroke-width="2" fill="none"><ellipse cx="60" cy="55" rx="11" ry="22"/><path d="M40 45H80M40 65H80"/></g><g transform="rotate(-30 60 55)"><path d="M28 56Q41 51 74 51V57Q46 56 28 59Z M74 48H82L94 54 82 60H74Z" stroke="#081422" stroke-width="2"/></g>
+<path d="M39 100L43 80H77L81 100Z" fill="#07131f" stroke="#53e2ff" stroke-width="2"/>
+<g fill="white"><path fill-rule="evenodd" transform="translate(49 83)" d="M1 3L5 0H8V11H10V14H0V11H4V5L1 6Z"/><path fill-rule="evenodd" transform="translate(61 83)" d="M1 0H8L10 2V12L8 14H1L0 12V2ZM3 3V11H7V3Z"/></g>
+</svg>
