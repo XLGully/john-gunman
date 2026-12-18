@@ -12,8 +12,7 @@ extends Node3D
 ##   once share one budget.
 ## Screen (local player only): CanvasLayer + ColorRect shader grade (gold tint,
 ##   saturation boost, vignette, chromatic pulse, shockwave ripple), cinematic letterbox
-##   bars, FOV punch + camera shake on activation / kill / end, "PURE AURA" title card
-##   and an aura kill tally.
+##   bars, FOV punch and camera shake on activation, kills and expiry.
 ##
 ## Screen FX run in REAL time (ignore Engine.time_scale); world particles run in game
 ## time on purpose so sparks and confetti hang in the slow-mo.
@@ -24,7 +23,6 @@ extends Node3D
 const GOLD := Color(1.0, 0.76, 0.2)
 const HOT := Color(1.0, 0.95, 0.72)
 const SCREEN_LAYER := 5   # above the 3D view, below the HUD (layer 10)
-const TITLE_LAYER := 12   # title card above the HUD
 const FOV_SUSTAIN := 6.0
 const FOV_PUNCH_ACTIVATE := 22.0
 const FOV_PUNCH_KILL := 2.2
@@ -92,7 +90,6 @@ var _wave := -1.0
 var _t := 0.0
 var _base_fov := 75.0
 var _cam_dirty := false
-var _aura_kills := 0
 var _tracer_hooked := false
 
 # world
@@ -110,12 +107,6 @@ var _grade: ColorRect
 var _grade_mat: ShaderMaterial
 var _bar_top: ColorRect
 var _bar_bottom: ColorRect
-var _title_layer: CanvasLayer
-var _title: Label
-var _title_echo: Label
-var _subtitle: Label
-var _tally: Label
-var _title_tween: Tween
 
 
 func setup(p: Player) -> void:
@@ -219,19 +210,6 @@ func _build_screen_fx() -> void:
 	_bar_top = _make_bar(true)
 	_bar_bottom = _make_bar(false)
 
-	_title_layer = CanvasLayer.new()
-	_title_layer.layer = TITLE_LAYER
-	add_child(_title_layer)
-	_title_echo = _make_label(132, Color(1.0, 0.9, 0.5, 0.0), 0)
-	_title = _make_label(132, GOLD, 22)
-	_subtitle = _make_label(30, HOT, 8)
-	_subtitle.offset_top = 120.0
-	_subtitle.offset_bottom = 120.0
-	_tally = _make_label(34, HOT, 8)
-	_tally.anchor_top = 0.16
-	_tally.anchor_bottom = 0.16
-	_tally.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-
 
 func _make_bar(top: bool) -> ColorRect:
 	var b := ColorRect.new()
@@ -246,23 +224,6 @@ func _make_bar(top: bool) -> ColorRect:
 	return b
 
 
-func _make_label(size: int, color: Color, outline: int) -> Label:
-	var l := Label.new()
-	l.set_anchors_preset(Control.PRESET_FULL_RECT)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", color)
-	if outline > 0:
-		l.add_theme_constant_override("outline_size", outline)
-		l.add_theme_color_override("font_outline_color", Color(0.12, 0.04, 0.0))
-	l.modulate.a = 0.0
-	_title_layer.add_child(l)
-	return l
-
-
-# ------------------------------------------------------------------ per frame
 func _process(delta: float) -> void:
 	if player == null or player.aura == null:
 		return
@@ -335,10 +296,9 @@ func _update_screen() -> void:
 
 
 # ------------------------------------------------------------------ events
-func _on_aura_activated(p: Node, synced: bool) -> void:
+func _on_aura_activated(p: Node, _synced: bool) -> void:
 	if p != player:
 		return
-	_aura_kills = 0
 	_pulse = 1.0
 	_fov_punch = FOV_PUNCH_ACTIVATE
 	_shake = SHAKE_ACTIVATE * Tuning.get_float("feel.aura_shake_mult")
@@ -351,9 +311,6 @@ func _on_aura_activated(p: Node, synced: bool) -> void:
 	_hook_tracers(true)
 	if _screen != null:
 		_run_wave()
-		_show_title("PURE AURA", "SYNCHRONIZED" if synced else "", 2.2)
-		_tally.text = ""
-		_tally.modulate.a = 0.0
 
 
 func _on_aura_ended(p: Node) -> void:
@@ -374,26 +331,16 @@ func _on_aura_ended(p: Node) -> void:
 		_spawn_burst(at + Vector3(cos(a) * r * 0.5, 0.6, sin(a) * r * 0.5), 1.0, false)
 	if _screen != null:
 		_run_wave()
-		_show_title("%d KILLS" % _aura_kills, "IN PURE AURA", 1.6)
-		_tally.modulate.a = 0.0
 
 
 func _on_enemy_killed(enemy: Node3D, killer: Node, is_captain: bool, _cause: String) -> void:
 	if killer != player or not player.aura.is_active() or enemy == null:
 		return
-	_aura_kills += 1
 	_spawn_burst(enemy.global_position + Vector3.UP * 1.0, 1.4 if is_captain else 1.0, is_captain)
 	_pulse = maxf(_pulse, PULSE_KILL_CAPTAIN if is_captain else PULSE_KILL)
 	var calm := Tuning.get_float("feel.aura_shake_mult")
 	_fov_punch = minf(_fov_punch + FOV_PUNCH_KILL * calm * (2.5 if is_captain else 1.0), FOV_PUNCH_MAX)
 	_shake = maxf(_shake, SHAKE_KILL * calm * (3.0 if is_captain else 1.0))
-	if _tally != null:
-		_tally.text = "AURA KILLS  %d" % _aura_kills
-		_tally.modulate.a = 1.0
-		_tally.pivot_offset = _tally.size * 0.5
-		_tally.scale = Vector2(1.35, 1.35)
-		var tw := create_tween().set_ignore_time_scale(true)
-		tw.tween_property(_tally, "scale", Vector2.ONE, 0.15)
 
 
 # ------------------------------------------------------------------ spawners
@@ -450,37 +397,6 @@ func _run_wave() -> void:
 	var tw := create_tween().set_ignore_time_scale(true)
 	tw.tween_property(self, "_wave", 1.0, 0.6).set_ease(Tween.EASE_OUT)
 	tw.tween_property(self, "_wave", -1.0, 0.0)
-
-
-func _show_title(title: String, sub: String, hold_s: float) -> void:
-	if _title_tween != null and _title_tween.is_valid():
-		_title_tween.kill()
-	var center := get_viewport().get_visible_rect().size * 0.5
-	_title.text = title
-	_title_echo.text = title
-	_subtitle.text = sub
-	for l: Label in [_title, _title_echo, _subtitle]:
-		l.pivot_offset = center
-	_title.scale = Vector2(2.6, 2.6)
-	_title.modulate.a = 0.0
-	_title_echo.scale = Vector2.ONE
-	_title_echo.modulate.a = 0.0
-	_subtitle.modulate.a = 0.0
-	var tw := create_tween().set_ignore_time_scale(true)
-	_title_tween = tw
-	# slam in
-	tw.tween_property(_title, "scale", Vector2.ONE, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.parallel().tween_property(_title, "modulate:a", 1.0, 0.12)
-	# echo ghost blows outward off the impact
-	tw.tween_callback(func() -> void: _title_echo.modulate.a = 0.8)
-	tw.tween_property(_title_echo, "scale", Vector2(1.7, 1.7), 0.45).set_ease(Tween.EASE_OUT)
-	tw.parallel().tween_property(_title_echo, "modulate:a", 0.0, 0.45)
-	tw.parallel().tween_property(_subtitle, "modulate:a", 1.0, 0.3)
-	tw.tween_interval(maxf(hold_s - 0.65, 0.1))
-	# drift and fade
-	tw.tween_property(_title, "scale", Vector2(1.12, 1.12), 0.5)
-	tw.parallel().tween_property(_title, "modulate:a", 0.0, 0.5)
-	tw.parallel().tween_property(_subtitle, "modulate:a", 0.0, 0.4)
 
 
 # ------------------------------------------------------------------ fat tracers

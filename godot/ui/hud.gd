@@ -3,12 +3,10 @@ extends CanvasLayer
 ## Code-built HUD for the LOCAL player (bind_player). Layout:
 ##   bottom-left  : the scoring cluster, bottom to top:
 ##                  aura bar (glows "Q - PURE AURA" when full) > aura label >
-##                  thin combo timer line > big "xN" multiplier (medal + style pops
-##                  beside it) > style timing-window prompt with a shrinking bar
+##                  thin combo timer line and numeric multiplier
 ##   bottom-centre: health + weapon
 ##                  with a thin steroid mass bar (1-100) under the aura bar
-##   centre       : crosshair, belt reload bar, headshot and flow pops, aura quip, upgrade cards, downed, PURE AURA splash
-##   top-centre   : section / wave / PA text, hostiles left
+##   centre       : crosshair, reload timing and named medals during combat
 ##   top-left     : controls (F1 toggles)
 
 const GOLD := Color(1.0, 0.82, 0.2)
@@ -23,11 +21,6 @@ var director: WaveDirector = null
 var _root: Control
 var _combo_mult: Label
 var _combo_bar: ProgressBar
-var _medal_pop: Label
-var _style_pop: Label
-var _head_pop: Label
-var _prompt_label: Label
-var _prompt_bar: ProgressBar
 var _aura_label: Label
 var _aura_bar: ProgressBar
 var _aura_fill: StyleBoxFlat
@@ -41,21 +34,13 @@ var _reload_zone: ColorRect
 var _reload_perfect: ColorRect
 var _reload_mark: ColorRect
 var _reload_label: Label
-var _flow_pop: Label
 var _health_bar: ProgressBar
 var _weapon_label: Label
-var _wave_label: Label
-var _hostiles_label: Label
-var _pa_label: Label
-var _quip_label: Label
-var _splash: Label
-var _downed_label: Label
 var _help: Label
 var _cards_root: Control
 var _pick_title: Label
 var _cards_box: HBoxContainer
 var _aura_tint: ColorRect
-var _message_label: Label
 var _kill_mark: Control      ## X around the crosshair when YOUR kill lands
 var _kill_tween: Tween
 var _t := 0.0
@@ -104,38 +89,9 @@ func _ready() -> void:
 	_place(_combo_mult, 0, 1, 0, 1, 24, -200, 224, -94)
 	_combo_mult.pivot_offset = Vector2(0, 100)
 	_root.add_child(_combo_mult)
-	_medal_pop = _label("", 30, GOLD)
-	_place(_medal_pop, 0, 1, 0, 1, 210, -184, 700, -148)
-	_medal_pop.modulate.a = 0.0
-	_medal_pop.pivot_offset = Vector2(0, 18)
-	_root.add_child(_medal_pop)
-	_style_pop = _label("", 26, CYAN)
-	_place(_style_pop, 0, 1, 0, 1, 210, -146, 700, -112)
-	_style_pop.modulate.a = 0.0
-	_root.add_child(_style_pop)
-	_head_pop = _label("", 24, Color(1.0, 0.35, 0.25))  # just above the crosshair
-	_head_pop.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_place(_head_pop, 0.5, 0.5, 0.5, 0.5, -160, -74, 160, -40)
-	_head_pop.modulate.a = 0.0
-	_root.add_child(_head_pop)
-	Events.headshot.connect(_on_headshot)
 	Events.enemy_killed.connect(_on_enemy_killed)
-	_flow_pop = _label("", 34, CYAN)
-	_flow_pop.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_place(_flow_pop, 0.5, 0.5, 0.5, 0.5, -400, 96, 400, 140)
-	_flow_pop.pivot_offset = Vector2(400, 20)
-	_flow_pop.modulate.a = 0.0
-	_root.add_child(_flow_pop)
-	Events.flow_chained.connect(_on_flow)
 	Events.reload_beat.connect(_on_reload_beat)
-	Events.juice_rank_changed.connect(_on_mass_rank)
 	_build_reload_bar()
-	_prompt_label = _label("", 30, CYAN)
-	_place(_prompt_label, 0, 1, 0, 1, 24, -262, 700, -222)
-	_root.add_child(_prompt_label)
-	_prompt_bar = _bar(CYAN, Vector2(420, 8))
-	_place(_prompt_bar, 0, 1, 0, 1, 24, -218, 444, -210)
-	_root.add_child(_prompt_bar)
 
 	# --- health + weapon (bottom-centre)
 	var mid_box := VBoxContainer.new()
@@ -147,50 +103,15 @@ func _ready() -> void:
 	_health_bar = _bar(Color(0.35, 0.9, 0.35), Vector2(320, 14))
 	mid_box.add_child(_health_bar)
 
-	# --- top-centre text
-	_wave_label = _label("", 34, Color.WHITE)
-	_wave_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_place(_wave_label, 0, 0, 1, 0, 0, 24, 0, 70)
-	_root.add_child(_wave_label)
-	_hostiles_label = _label("", 20, RED)
-	_hostiles_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_place(_hostiles_label, 0, 0, 1, 0, 0, 70, 0, 100)
-	_root.add_child(_hostiles_label)
-	_pa_label = _label("", 20, Color(0.75, 1.0, 0.75))
-	_pa_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_pa_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_place(_pa_label, 0.2, 0, 0.8, 0, 0, 104, 0, 160)
-	_root.add_child(_pa_label)
-	_message_label = _label("", 22, Color.WHITE)
-	_message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_place(_message_label, 0, 0.62, 1, 0.62, 0, 0, 0, 30)
-	_root.add_child(_message_label)
-
-	# --- one-liner pop (centre-low) + aura splash
-	_quip_label = _label("", 40, Color.WHITE)
-	_quip_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_place(_quip_label, 0, 0.68, 1, 0.68, 0, 0, 0, 50)
-	_root.add_child(_quip_label)
-	_splash = _label("", 72, GOLD)
-	_splash.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_place(_splash, 0, 0.3, 1, 0.3, 0, 0, 0, 90)
-	_splash.modulate.a = 0.0
-	_root.add_child(_splash)
-	_downed_label = _label("DOWNED", 80, RED)
-	_downed_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_place(_downed_label, 0, 0.42, 1, 0.42, 0, 0, 0, 100)
-	_downed_label.visible = false
-	_root.add_child(_downed_label)
-
 	# --- controls help (top-left)
 	_help = _label("WASD walk   SHIFT sprint (running away costs aura)   SPACE grab rail or rope\n"
 		+ "LMB fire (hipfire only)   Q Pure Aura (full meter)   G swap power weapon\n"
 		+ "R reload (R again in the marked zone slams the belt in)   E cigar (smoke break holds the combo)   3 handshake (dummy)\n"
 		+ "SPACE near a yellow rail: GRIND   SPACE at a rope end: SWING (SPACE again lets go)   C / Ctrl: KNEE SLIDE  - chain them for FLOW\n"
-		+ "V third/first person   ESC free mouse   F5 restart   F7 reload tuning   F8 skip wave   F2 levels   F3 medal voice   F4 medal/mult text   F1 hide", 15, DIM)
+		+ "V third/first person   ESC free mouse   F5 restart   F7 reload tuning   F8 skip wave   F2 levels   F3 medal voice   F4 medal/mult text   F1 help", 15, DIM)
 	_place(_help, 0, 0.33, 0, 0.33, 16, 0, 760, 90)
 	_root.add_child(_help)
-
+	_help.visible = false
 	# --- upgrade cards (centre)
 	_cards_root = VBoxContainer.new()
 	_place(_cards_root, 0.5, 0.5, 0.5, 0.5, -520, -170, 520, 170)
@@ -204,15 +125,8 @@ func _ready() -> void:
 	_cards_box.add_theme_constant_override("separation", 20)
 	_cards_root.add_child(_cards_box)
 
-	Events.wave_started.connect(_on_wave_started)
-	Events.wave_cleared.connect(_on_wave_cleared)
-	Events.medal_earned.connect(_on_medal)
-	Events.one_liner_said.connect(_on_one_liner)
-	Events.style_action.connect(_on_style_action)
-	Events.hud_message.connect(_on_hud_message)
 	Events.upgrade_offered.connect(_on_upgrade_offered)
 	Events.upgrade_picked.connect(_on_upgrade_picked)
-	Events.run_completed.connect(_on_run_completed)
 
 
 func bind_player(p: Player) -> void:
@@ -227,15 +141,14 @@ func is_picking_upgrade() -> bool:
 	return _cards_root.visible
 
 
-var _help_wanted := true
+var _help_wanted := false
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key != null and key.pressed and not key.echo and key.physical_keycode == KEY_F4:
-		# F4: hide / show the multiplier number, medal and style pops and the big medal callouts
+		# F4 toggles the numeric multiplier and named medals.
 		HypeAnnouncer.text_visible = not HypeAnnouncer.text_visible  # persists across F5 restarts
-		_flash(_message_label, "Medal text %s (F4)" % ("on" if HypeAnnouncer.text_visible else "off"), 1.5)
 		return
 	if event.is_action_pressed("toggle_help"):
 		_help_wanted = not _help_wanted
@@ -249,8 +162,7 @@ func _help_layer_visible(allowed: bool) -> void:
 func _process(delta: float) -> void:
 	_t += delta
 	var text_a := 1.0 if HypeAnnouncer.text_visible else 0.0
-	for l: Label in [_combo_mult, _medal_pop, _style_pop, _head_pop, _flow_pop]:
-		l.self_modulate.a = text_a
+	_combo_mult.self_modulate.a = text_a
 	if player == null:
 		return
 	var c := player.combo
@@ -263,27 +175,6 @@ func _process(delta: float) -> void:
 	_last_mult = m
 	_combo_bar.value = 1.0 if (c.frozen or c.hold_left() > 0.0) and active else c.timer_ratio()
 	_combo_bar.visible = active
-
-	var kind := c.window_kind()
-	var smoke_hint := kind == "" and active and c.hold_left() <= 0.0 and not c.frozen 		and c.timer_ratio() < 0.5 and player.style.cigar_ready()
-	var tv := player.traversal
-	var flow := kind == "" and tv.flow_links() > 0 and tv.mode == Traversal.Mode.NONE
-	_prompt_label.visible = kind != "" or smoke_hint or flow
-	_prompt_bar.visible = kind != "" or flow
-	if flow:
-		_prompt_label.text = "KEEP IT FLOWING - next rail, rope or slide"
-		_prompt_label.modulate = Color.WHITE
-		_prompt_bar.value = tv.flow_ratio()
-	elif smoke_hint:
-		_prompt_label.text = "[E] SMOKE BREAK - keep the combo alive"
-		_prompt_label.modulate = Color(1, 0.7, 0.35, 0.6 + 0.2 * sin(_t * 6.0))
-	elif kind != "":
-		var txt := "[E] LIGHT A CIGAR"
-		if player.style.find_handshake_partner() != null:
-			txt += "   [3] SHAKE HANDS"
-		_prompt_label.text = txt
-		_prompt_bar.value = c.window_ratio()
-		_prompt_label.modulate = Color(1, 1, 1, 0.75 + 0.25 * sin(_t * 12.0))
 
 	var a := player.aura
 	_aura_bar.value = minf(a.ratio(), 1.0)
@@ -318,12 +209,8 @@ func _process(delta: float) -> void:
 		_weapon_label.self_modulate = RED if not a.is_active() and left < player.m60.belt_size() / 6 else Color.WHITE
 	if player.style.is_exposed():
 		_weapon_label.text += "   (exposed)"
-	_downed_label.visible = player.downed
-
-	if director != null and RunState.wave_active:
-		_hostiles_label.text = "HOSTILES: %d" % director.remaining_in_wave()
-	else:
-		_hostiles_label.text = ""
+	if player.downed:
+		_weapon_label.text = "DOWNED"
 
 
 func _fmt_mult(m: float) -> String:
@@ -333,29 +220,6 @@ func _fmt_mult(m: float) -> String:
 # ------------------------------------------------------------------ events
 func _for_me(p: Node) -> bool:
 	return p == null or p == player
-
-
-func _on_wave_started(section_index: int, wave_index: int, wave_count: int) -> void:
-	_flash(_wave_label, "SECTION %d  -  WAVE %d / %d" % [section_index + 1, wave_index + 1, wave_count], 3.0)
-
-
-func _on_wave_cleared(_section_index: int, _wave_index: int) -> void:
-	_flash(_wave_label, "WAVE CLEARED", 2.5)
-
-
-func _on_medal(p: Node, medal: String, big: bool) -> void:
-	if not _for_me(p):
-		return
-	# The announcer presents named streaks with their icons. Keep non-streak awards here.
-	if medal.get_slice("  ", 0).ends_with(" STREAK"):
-		return
-	_medal_pop.add_theme_font_size_override("font_size", 42 if big else 30)
-	_flash(_medal_pop, "MEDAL  " + medal, 3.0 if big else 1.8)
-	_pop(_medal_pop, 1.7 if big else 1.4)
-	_medal_pop.self_modulate = Color(1.8, 1.8, 1.8, _medal_pop.self_modulate.a)  # white-hot, then gold
-	create_tween().set_ignore_time_scale(true).tween_property(_medal_pop, "self_modulate",
-		Color(1, 1, 1, _medal_pop.self_modulate.a), 0.2)
-
 
 ## Crosshair kill confirm: snaps in, gone in a blink. Red for a headshot, gold for a captain.
 func _on_enemy_killed(_enemy: Node3D, killer: Node, is_captain: bool, cause: String) -> void:
@@ -373,31 +237,6 @@ func _on_enemy_killed(_enemy: Node3D, killer: Node, is_captain: bool, cause: Str
 	_kill_tween = create_tween().set_ignore_time_scale(true)
 	_kill_tween.tween_property(_kill_mark, "scale", Vector2.ONE, 0.07)
 	_kill_tween.tween_property(_kill_mark, "modulate:a", 0.0, 0.12)
-
-
-func _on_headshot(p: Node, _enemy: Node3D, killed: bool) -> void:
-	if killed and _for_me(p):
-		_flash(_head_pop, "HEADSHOT  x%s SCORE" % _fmt_mult(Tuning.get_float("combo.score_headshot_bonus")), 0.6)
-
-
-func _on_one_liner(p: Node, line: String) -> void:
-	if not _for_me(p):
-		return
-	var clip := AuraQuips.recording(line)
-	_flash(_quip_label, "\"%s\"" % line, maxf(2.5, clip.get_length()) if clip else 2.5)
-
-
-func _on_flow(p: Node, links: int, names: Array, gain: float) -> void:
-	if not _for_me(p):
-		return
-	var tail := names.slice(maxi(0, names.size() - 3))
-	_flash(_flow_pop, "FLOW x%d   %s%s" % [links, " > ".join(PackedStringArray(tail)), "   +%s" % _fmt_mult(gain) if gain > 0.0 else ""], 1.6)
-	_pop(_flow_pop)
-
-
-func _on_mass_rank(p: Node, rank_index: int, up: bool) -> void:
-	if _for_me(p) and up:
-		_flash(_message_label, Juice.RANK_NAMES[rank_index], 2.5)
 
 
 # --- belt reload: a marker runs along the bar, hit R inside the zone
@@ -456,37 +295,6 @@ func _on_reload_beat(p: Node, beat: String) -> void:
 	_flash(_reload_label, say[beat][0], 2.6 if beat == "start" else 1.0)
 
 
-func _on_style_action(p: Node, action: String, gain: float, in_window: bool) -> void:
-	if not _for_me(p):
-		return
-	var names := {"cigar": "CIGAR", "handshake": "FIRM HANDSHAKE", "dont_look": "DON'T LOOK BACK"}
-	var label := str(names.get(action, action))
-	if in_window:
-		_style_pop.add_theme_color_override("font_color", CYAN)
-		_flash(_style_pop, "%s  +%s" % [label, _fmt_mult(gain)] if gain > 0.0 else "%s  (MAX)" % label, 1.8)
-		_pop(_style_pop)
-	else:
-		_style_pop.add_theme_color_override("font_color", DIM)
-		_flash(_style_pop, "%s  - no bonus, wait for the prompt" % label, 1.5)
-
-
-func _on_hud_message(p: Node, text: String, seconds: float) -> void:
-	if not _for_me(p):
-		return
-	if text.begins_with("PA:"):
-		_flash(_pa_label, text, seconds)
-	elif text.begins_with("SECTION"):
-		_flash(_wave_label, text, seconds)
-	else:
-		_flash(_message_label, text, seconds)
-
-
-func _on_run_completed() -> void:
-	_splash.text = "RUN COMPLETE"
-	_splash.modulate.a = 1.0
-	_flash(_message_label, "Best multiplier: x%s.   Your upgrades carry on: F2 for the next level." % (_fmt_mult(player.combo.best_mult) if player != null else "1"), 30.0)
-
-
 func _on_upgrade_offered(cards: Array) -> void:
 	for child in _cards_box.get_children():
 		child.queue_free()
@@ -511,12 +319,10 @@ func _on_upgrade_offered(cards: Array) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
-func _on_upgrade_picked(card_id: String) -> void:
+func _on_upgrade_picked(_card_id: String) -> void:
 	_cards_root.visible = false
 	_help_layer_visible(true)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	var card := RunState.pool.find(card_id)
-	_flash(_message_label, "TAKEN: %s%s" % [str(card.get("name", card_id)), "  -  F2 for the next level" if RunState.run_complete else ""], 12.0 if RunState.run_complete else 2.0)
 
 
 func _make_card(card: Dictionary) -> Button:
