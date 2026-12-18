@@ -27,6 +27,9 @@ const START: Array[String] = [
 	"Let's introduce your internal organs to American foreign policy.",
 	"I'm about to put the terror in counter-terrorism.",
 	"Your organisation's about to undergo some radical restructuring.",
+	"I'm sending you back to the periodic table.",
+	"According to my calculations, you're screwed.",
+	"I'm about to put the die in thermodynamics.",
 ]
 const END: Array[String] = [
 	"I just disproved the theory of your survival.",
@@ -54,6 +57,9 @@ const END: Array[String] = [
 	"We'll blame that one on the Russians.",
 	"I got the Swiss considering picking a side.",
 	"I just set particle physics back sixty years.",
+	"You've been atomically discharged.",
+	"That's what we call a significant reduction in sample size.",
+	"Another successful application of the scientific method.",
 ]
 const EXPLOSION: Array[String] = [
 	"That's what I call a violent collision.",
@@ -66,6 +72,7 @@ const EXPLOSION: Array[String] = [
 	"Now we're doing high-energy physics.",
 	"I think I just proved the expanding universe theory.",
 	"You have the right to remain scattered.",
+	"Say hello to your constituent parts.",
 ]
 
 const BLAST_COOLDOWN_MS := 12000
