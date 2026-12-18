@@ -1,6 +1,6 @@
 class_name HypeAnnouncer
 extends CanvasLayer
-## Kill streaks speak every five kills through 60, then every ten.
+## Only configured streak milestones speak.
 ## Multiplier changes never interrupt a streak. F3 toggles speech.
 const LINES_PATH := "res://data/announcer.json"
 
@@ -9,7 +9,6 @@ static var text_visible := true
 
 var _streak: Dictionary = {}
 var _streak_voice: Dictionary = {}
-var _beyond: Array = []
 var _label: Label
 var _show_t := 0.0
 var _muted := false
@@ -49,12 +48,8 @@ func _on_combo_changed(p: Node, streak: int, _multiplier: float) -> void:
 		_last_streak = 0
 		return
 	var line := ""
-	var every := maxi(Tuning.get_int("combo.medal_every_kills"), 1)
-	if streak > _last_streak and streak % every == 0:
-		if _streak.has(str(streak)):
-			line = str(_streak[str(streak)])
-		elif streak > 60 and streak % 10 == 0 and not _beyond.is_empty():
-			line = str(_beyond[randi() % _beyond.size()])
+	if streak > _last_streak:
+		line = str(_streak.get(str(streak), ""))
 	_last_streak = streak
 	if line != "":
 		_say(line, str(_streak_voice.get(str(streak), line)))
@@ -118,7 +113,6 @@ func _load_lines() -> void:
 	if d is Dictionary:
 		_streak = (d as Dictionary).get("streak", {})
 		_streak_voice = (d as Dictionary).get("streak_voice", {})
-		_beyond = (d as Dictionary).get("streak_beyond", [])
 
 
 func _build_label() -> void:

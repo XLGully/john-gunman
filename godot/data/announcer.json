@@ -1,19 +1,14 @@
 {
-  "_about": "Voiced medal callouts (Wakaliwood 'deadly commando' energy). Only medals speak: kill streaks every 5 through 60, then every 10. 'SUPA ACTION!' is used at the director's explicit request (decisions log #32); every other line is original. Edit freely, then restart the run (F5).",
+  "_about": "Only these kill streaks receive announcements. Scoring continues every five kills.",
   "streak": {
-    "5": "SUPA ACTION!",
-    "10": "COMMANDO STYLE!",
-    "15": "DEADLY COMMANDO!",
-    "20": "NOBODY SURVIVES!",
-    "25": "TOO MUCH ACTION!",
-    "30": "BULLETS FOR EVERYBODY!",
-    "35": "ONE MAN ARMY!",
-    "40": "EXPERT OF KILLING!",
-    "45": "THE WHOLE ARMY IS FINISHED!",
-    "50": "SUPA SUPA SUPA ACTION!",
-    "55": "GENEVA SUGGESTION!",
-    "60": "SINGULARITY!"
+    "5": "EXCESSIVE FORCE!",
+    "10": "INTERNATIONAL INCIDENT!",
+    "20": "GENEVA SUGGESTION!",
+    "30": "LAST ACTION HERO!",
+    "40": "SINGULARITY!",
+    "50": "EXTINCTION LEVEL EVENT!"
   },
-  "streak_voice": {"55": "The Geneva Convention's more of a Geneva suggestion."},
-  "streak_beyond": ["SUPA ACTION AGAIN!", "HE IS STILL GOING!", "MORE! MORE! MORE!"]
+  "streak_voice": {
+    "20": "The Geneva Convention's more of a Geneva suggestion."
+  }
 }

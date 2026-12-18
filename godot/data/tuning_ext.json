@@ -169,8 +169,15 @@
     "solo_auto_revive": true
   },
   "medals": {
-    "named_streaks": {"55": "GENEVA SUGGESTION"},
-    "splash_threshold": 100,
+    "named_streaks": {
+      "5": "EXCESSIVE FORCE",
+      "10": "INTERNATIONAL INCIDENT",
+      "20": "GENEVA SUGGESTION",
+      "30": "LAST ACTION HERO",
+      "40": "SINGULARITY",
+      "50": "EXTINCTION LEVEL EVENT"
+    },
+    "splash_threshold": 50,
     "lost_it_all_kills": 100
   },
   "spinner": {
