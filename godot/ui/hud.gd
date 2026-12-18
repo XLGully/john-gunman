@@ -383,7 +383,8 @@ func _on_headshot(p: Node, _enemy: Node3D, killed: bool) -> void:
 func _on_one_liner(p: Node, line: String) -> void:
 	if not _for_me(p):
 		return
-	_flash(_quip_label, "\"%s\"" % line, 2.5)
+	var clip := AuraQuips.recording(line)
+	_flash(_quip_label, "\"%s\"" % line, maxf(2.5, clip.get_length()) if clip else 2.5)
 
 
 func _on_flow(p: Node, links: int, names: Array, gain: float) -> void:

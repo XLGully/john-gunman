@@ -24,6 +24,7 @@ const MEDALS := {
 var _show_t := 0.0
 var _muted := false
 var _voice := ""
+var _john := AudioStreamPlayer.new()
 var _local_player: Node
 var _last_streak := 0
 
@@ -33,6 +34,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_load_lines()
 	_build_label()
+	add_child(_john)
 	_pick_voice()
 	Events.combo_changed.connect(_on_combo_changed)
 	Events.one_liner_said.connect(_on_one_liner)
@@ -42,12 +44,19 @@ func bind_player(p: Node) -> void:
 	_local_player = p
 
 
-## The aura quip (text is on the HUD): same voice, dropped low and slow.
 func _on_one_liner(p: Node, line: String) -> void:
-	if (_local_player != null and p != _local_player) or _muted or _voice == "" or not Tuning.get_bool("announcer.enabled"):
+	if (_local_player != null and p != _local_player) or _muted or not Tuning.get_bool("announcer.enabled"):
 		return
-	if DisplayServer.tts_is_speaking():
+	if _voice != "" and DisplayServer.tts_is_speaking():
 		DisplayServer.tts_stop()
+	_john.stop()
+	_john.stream = AuraQuips.recording(line)
+	if _john.stream:
+		_john.volume_db = linear_to_db(clampf(Tuning.get_int("announcer.tts_volume") / 100.0, 0.0, 1.0))
+		_john.play()
+		return
+	if _voice == "":
+		return
 	DisplayServer.tts_speak(line, _voice, Tuning.get_int("announcer.tts_volume"),
 		Tuning.get_float("announcer.quip_pitch"), Tuning.get_float("announcer.quip_rate"))
 
@@ -83,9 +92,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key != null and key.pressed and not key.echo and key.physical_keycode == KEY_F3:
 		_muted = not _muted
+		if _muted:
+			_john.stop()
 		if _muted and _voice != "" and DisplayServer.tts_is_speaking():
 			DisplayServer.tts_stop()
-		Events.hud_message.emit(null, "Medal voice %s (F3)" % ("muted" if _muted else "on"), 1.5)
+		Events.hud_message.emit(null, "Voices %s (F3)" % ("muted" if _muted else "on"), 1.5)
 
 
 func _say(streak: int, line: String, spoken: String) -> void:
@@ -99,7 +110,7 @@ func _say(streak: int, line: String, spoken: String) -> void:
 	_layout_callout()
 	_callout.scale = Vector2.ONE * (1.18 if streak == 50 else 1.1)
 	_show_t = Tuning.get_float("announcer.show_s")
-	if _muted or _voice == "":
+	if _muted or _voice == "" or _john.playing:
 		return
 	if DisplayServer.tts_is_speaking():
 		DisplayServer.tts_stop()

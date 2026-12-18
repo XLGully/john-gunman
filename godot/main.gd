@@ -207,10 +207,20 @@ func _show_level_picker() -> void:
 			var sc := Shortcut.new()
 			sc.events = [ev]
 			b.shortcut = sc
-		b.pressed.connect(func() -> void:
-			get_tree().paused = false
-			_load_level(id))
+		b.pressed.connect(_start_selected.bind(id))
 		grid.add_child(b)
+
+
+func _start_selected(id: String) -> void:
+	const Briefing = preload("res://ui/opening_briefing.gd")
+	if id == "original" and ResourceLoader.exists(Briefing.TRACK):
+		_picker.hide()
+		_picker.process_mode = Node.PROCESS_MODE_DISABLED
+		var intro := Briefing.new()
+		add_child(intro)
+		await intro.completed
+	get_tree().paused = false
+	_load_level(id)
 
 
 func _unhandled_input(event: InputEvent) -> void:
