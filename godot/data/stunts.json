@@ -1,5 +1,5 @@
 {
-  "_about": "Grind rails and swing ropes per level id (main.gd LEVELS). rails: list of polylines [x,y,z] (rail top). ropes: [anchor_x, anchor_y, anchor_z, length]. Placement is layout, not tuning; numbers for the moves live in tuning.json -> traversal.",
+  "_about": "Grind rails, swing ropes and steroid crates per level id (main.gd LEVELS). rails: list of polylines [x,y,z] (rail top). ropes: [anchor_x, anchor_y, anchor_z, length]. steroid_crates: [x, y, z, label facing in degrees, 0 = +z]. Placement is layout, not tuning; numbers for the moves live in tuning.json -> traversal.",
   "original": {
     "rails": [
       [[3.3, 0.8, -6], [3.3, 0.8, -32]],
@@ -8,14 +8,16 @@
       [[-12, 0.8, -130], [-12, 0.8, -162]],
       [[12, 0.8, -162], [12, 0.8, -130]]
     ],
-    "ropes": [[-7, 11.9, -71, 9.6], [7, 11.9, -99, 9.6], [-7, 11.9, -99, 9.6], [7, 11.9, -71, 9.6]]
+    "ropes": [[-7, 11.9, -71, 9.6], [7, 11.9, -99, 9.6], [-7, 11.9, -99, 9.6], [7, 11.9, -71, 9.6]],
+    "steroid_crates": [[3.4, 0, -39, -90], [17.5, 0, -150, -90]]
   },
   "ring": {
     "rails": [
       [[-4.0, 0.8, -8], [-4.0, 0.8, -40]],
       "circle:-14,0.8,-89,13.5,20"
     ],
-    "ropes": [[-37.5, 7.5, -97.5, 5.3], [-37.5, 7.5, -80.5, 5.3], [-36.5, 7.5, -89, 5.3]]
+    "ropes": [[-37.5, 7.5, -97.5, 5.3], [-37.5, 7.5, -80.5, 5.3], [-36.5, 7.5, -89, 5.3]],
+    "steroid_crates": [[3.7, 0, -48.5, -90], [-35.3, 0, -91, -90]]
   },
   "plaza": {
     "rails": [
@@ -23,13 +25,15 @@
       [[-6, 0.8, -130], [-6, 0.8, -152]],
       [[6, 0.8, -152], [6, 0.8, -130]]
     ],
-    "ropes": [[-10, 28, -136, 25.8], [10, 28, -136, 25.8], [0, 28, -142, 25.8]]
+    "ropes": [[-10, 28, -136, 25.8], [10, 28, -136, 25.8], [0, 28, -142, 25.8]],
+    "steroid_crates": [[3.2, 0, -30, -90], [-12.5, 0, -176.5, 0]]
   },
   "collider": {
     "rails": [
       [[-5.2, 0.8, -6], [-5.2, 0.8, -60]],
       [[-5.2, 0.8, -66], [-5.2, 0.8, -72]]
     ],
-    "ropes": []
+    "ropes": [],
+    "steroid_crates": [[-4.4, 0, -30, 90], [-58, 0, -187, 90]]
   }
 }

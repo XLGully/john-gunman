@@ -1,37 +1,38 @@
-[gd_scene load_steps=26 format=3]
+[gd_scene load_steps=27 format=3]
 
-[ext_resource type="Script" path="res://world/kit/kit_section.gd" id="1_dhjfa"]
-[ext_resource type="PackedScene" path="res://world/kit/pieces/room.tscn" id="2_7mjwu"]
-[ext_resource type="PackedScene" path="res://world/kit/pieces/player_start.tscn" id="3_2xlrk"]
-[ext_resource type="PackedScene" path="res://world/kit/pieces/water.tscn" id="4_vny6d"]
-[ext_resource type="PackedScene" path="res://world/kit/pieces/gantry.tscn" id="5_tv1ub"]
-[ext_resource type="PackedScene" path="res://world/kit/pieces/spinner.tscn" id="6_jwct3"]
-[ext_resource type="PackedScene" path="res://world/kit/pieces/island.tscn" id="7_evhm1"]
-[ext_resource type="PackedScene" path="res://world/kit/pieces/plank.tscn" id="8_jpmrd"]
-[ext_resource type="PackedScene" path="res://world/kit/pieces/laser_gate.tscn" id="9_78ybw"]
-[ext_resource type="PackedScene" path="res://world/kit/pieces/railing.tscn" id="10_bft4o"]
-[ext_resource type="PackedScene" path="res://world/kit/pieces/ledge_door.tscn" id="11_dxheb"]
-[ext_resource type="PackedScene" path="res://world/kit/pieces/palm.tscn" id="12_wm7hl"]
-[ext_resource type="PackedScene" path="res://world/kit/pieces/floodlight.tscn" id="13_1obrv"]
-[ext_resource type="PackedScene" path="res://world/kit/pieces/enemy_door.tscn" id="14_p2ph2"]
-[ext_resource type="PackedScene" path="res://world/kit/pieces/blade_gate.tscn" id="15_x2r3s"]
-[ext_resource type="PackedScene" path="res://world/kit/pieces/rocks.tscn" id="16_snd2d"]
-[ext_resource type="PackedScene" path="res://world/kit/pieces/crates.tscn" id="17_6cuyy"]
-[ext_resource type="PackedScene" path="res://world/kit/pieces/element_cell.tscn" id="18_bet3j"]
-[ext_resource type="PackedScene" path="res://world/kit/pieces/gas_tank.tscn" id="19_dvr1p"]
-[ext_resource type="PackedScene" path="res://world/kit/pieces/checkpoint.tscn" id="20_c5f53"]
-[ext_resource type="PackedScene" path="res://world/kit/pieces/wave_zone.tscn" id="21_g43i6"]
-[ext_resource type="PackedScene" path="res://world/kit/pieces/blast_door.tscn" id="22_njivl"]
-[ext_resource type="PackedScene" path="res://world/kit/pieces/cave_tunnel.tscn" id="23_dexo3"]
-[ext_resource type="PackedScene" path="res://world/kit/pieces/section_in.tscn" id="24_que07"]
-[ext_resource type="PackedScene" path="res://world/kit/pieces/section_out.tscn" id="25_usxd8"]
+[ext_resource type="Script" path="res://world/kit/kit_section.gd" id="1_7mjwu"]
+[ext_resource type="PackedScene" path="res://world/kit/pieces/room.tscn" id="2_2xlrk"]
+[ext_resource type="PackedScene" path="res://world/kit/pieces/player_start.tscn" id="3_vny6d"]
+[ext_resource type="PackedScene" path="res://world/kit/pieces/water.tscn" id="4_tv1ub"]
+[ext_resource type="PackedScene" path="res://world/kit/pieces/gantry.tscn" id="5_jwct3"]
+[ext_resource type="PackedScene" path="res://world/kit/pieces/spinner.tscn" id="6_evhm1"]
+[ext_resource type="PackedScene" path="res://world/kit/pieces/island.tscn" id="7_jpmrd"]
+[ext_resource type="PackedScene" path="res://world/kit/pieces/plank.tscn" id="8_78ybw"]
+[ext_resource type="PackedScene" path="res://world/kit/pieces/laser_gate.tscn" id="9_bft4o"]
+[ext_resource type="PackedScene" path="res://world/kit/pieces/railing.tscn" id="10_dxheb"]
+[ext_resource type="PackedScene" path="res://world/kit/pieces/ledge_door.tscn" id="11_wm7hl"]
+[ext_resource type="PackedScene" path="res://world/kit/pieces/palm.tscn" id="12_1obrv"]
+[ext_resource type="PackedScene" path="res://world/kit/pieces/floodlight.tscn" id="13_p2ph2"]
+[ext_resource type="PackedScene" path="res://world/kit/pieces/enemy_door.tscn" id="14_x2r3s"]
+[ext_resource type="PackedScene" path="res://world/kit/pieces/blade_gate.tscn" id="15_snd2d"]
+[ext_resource type="PackedScene" path="res://world/kit/pieces/rocks.tscn" id="16_6cuyy"]
+[ext_resource type="PackedScene" path="res://world/kit/pieces/crates.tscn" id="17_bet3j"]
+[ext_resource type="PackedScene" path="res://world/kit/pieces/element_cell.tscn" id="18_dvr1p"]
+[ext_resource type="PackedScene" path="res://world/kit/pieces/gas_tank.tscn" id="19_c5f53"]
+[ext_resource type="PackedScene" path="res://world/kit/pieces/checkpoint.tscn" id="20_g43i6"]
+[ext_resource type="PackedScene" path="res://world/kit/pieces/wave_zone.tscn" id="21_njivl"]
+[ext_resource type="PackedScene" path="res://world/kit/pieces/steroid_crate.tscn" id="22_dexo3"]
+[ext_resource type="PackedScene" path="res://world/kit/pieces/blast_door.tscn" id="23_que07"]
+[ext_resource type="PackedScene" path="res://world/kit/pieces/cave_tunnel.tscn" id="24_usxd8"]
+[ext_resource type="PackedScene" path="res://world/kit/pieces/section_in.tscn" id="25_kb4rc"]
+[ext_resource type="PackedScene" path="res://world/kit/pieces/section_out.tscn" id="26_46x7w"]
 
 [node name="9Splashcourse" type="Node3D"]
-script = ExtResource("1_dhjfa")
-title = "9: Splash course"
+script = ExtResource("1_7mjwu")
+title = "Splash course"
 intro_text = "Staff fitness course. Slide under the arms. Do not get wet."
 
-[node name="Room" parent="." instance=ExtResource("2_7mjwu")]
+[node name="Room" parent="." instance=ExtResource("2_2xlrk")]
 width = 14
 depth = 20
 height = 14
@@ -40,179 +41,179 @@ pit_cells = 14
 pit_start = 3
 look = 2
 
-[node name="Playerstart" parent="." instance=ExtResource("3_2xlrk")]
+[node name="Playerstart" parent="." instance=ExtResource("3_vny6d")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -4)
 
-[node name="Water" parent="." instance=ExtResource("4_vny6d")]
+[node name="Water" parent="." instance=ExtResource("4_tv1ub")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -2.5, -40)
 width = 14
 depth = 14
 
-[node name="Gantry" parent="." instance=ExtResource("5_tv1ub")]
+[node name="Gantry" parent="." instance=ExtResource("5_jwct3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -12)
 cells = 1
 legs = 4
 rails_ends = false
 
-[node name="Spinningdeck" parent="." instance=ExtResource("6_jwct3")]
+[node name="Spinningdeck" parent="." instance=ExtResource("6_evhm1")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -24.15)
 radius = 8.2
 speed_deg = 14.0
 arm_speed_deg = -42.0
 
-[node name="Island" parent="." instance=ExtResource("7_evhm1")]
+[node name="Island" parent="." instance=ExtResource("7_jpmrd")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -36.4)
 width = 3
 paint = 1
 
-[node name="Swingingplank" parent="." instance=ExtResource("8_jpmrd")]
+[node name="Swingingplank" parent="." instance=ExtResource("8_78ybw")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -52.6)
 plank_width = 4.0
 speed_deg = 18.0
 
-[node name="Gantry2" parent="." instance=ExtResource("5_tv1ub")]
+[node name="Gantry2" parent="." instance=ExtResource("5_jwct3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -64.8)
 cells = 1
 rails_ends = false
 
-[node name="Lasergate" parent="." instance=ExtResource("9_78ybw")]
+[node name="Lasergate" parent="." instance=ExtResource("9_bft4o")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.6, 0, -52.6)
 hanging = true
 
-[node name="Grindrail" parent="." instance=ExtResource("10_bft4o")]
+[node name="Grindrail" parent="." instance=ExtResource("10_dxheb")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 0, -11)
 cells = 5
 
-[node name="Island2" parent="." instance=ExtResource("7_evhm1")]
+[node name="Island2" parent="." instance=ExtResource("7_jpmrd")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 0, -36)
 
-[node name="Grindrail2" parent="." instance=ExtResource("10_bft4o")]
+[node name="Grindrail2" parent="." instance=ExtResource("10_dxheb")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 0, -41)
 cells = 7
 
-[node name="Gantry3" parent="." instance=ExtResource("5_tv1ub")]
+[node name="Gantry3" parent="." instance=ExtResource("5_jwct3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26, 2, -18)
 
-[node name="Ledgedoor" parent="." instance=ExtResource("11_dxheb")]
+[node name="Ledgedoor" parent="." instance=ExtResource("11_wm7hl")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -28, 2, -24)
 
-[node name="Gantry4" parent="." instance=ExtResource("5_tv1ub")]
+[node name="Gantry4" parent="." instance=ExtResource("5_jwct3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26, 2, -46)
 
-[node name="Ledgedoor2" parent="." instance=ExtResource("11_dxheb")]
+[node name="Ledgedoor2" parent="." instance=ExtResource("11_wm7hl")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -28, 2, -52)
 section = 2
 
-[node name="Gantry5" parent="." instance=ExtResource("5_tv1ub")]
+[node name="Gantry5" parent="." instance=ExtResource("5_jwct3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26, 6, -32)
 
-[node name="Ledgedoor3" parent="." instance=ExtResource("11_dxheb")]
+[node name="Ledgedoor3" parent="." instance=ExtResource("11_wm7hl")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -28, 6, -38)
 
-[node name="Palmtree" parent="." instance=ExtResource("12_wm7hl")]
+[node name="Palmtree" parent="." instance=ExtResource("12_1obrv")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 0, -4)
 
-[node name="Palmtree2" parent="." instance=ExtResource("12_wm7hl")]
+[node name="Palmtree2" parent="." instance=ExtResource("12_1obrv")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -23, 0, -7)
 
-[node name="Palmtree3" parent="." instance=ExtResource("12_wm7hl")]
+[node name="Palmtree3" parent="." instance=ExtResource("12_1obrv")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -12, 0, -75)
 
-[node name="Palmtree4" parent="." instance=ExtResource("12_wm7hl")]
+[node name="Palmtree4" parent="." instance=ExtResource("12_1obrv")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22, 0, -71)
 
-[node name="Floodlight" parent="." instance=ExtResource("13_1obrv")]
+[node name="Floodlight" parent="." instance=ExtResource("13_p2ph2")]
 transform = Transform3D(0.8320503, 0, -0.5547002, 0, 1, 0, 0.5547002, 0, 0.8320503, -25, 0, -2)
 
-[node name="Floodlight2" parent="." instance=ExtResource("13_1obrv")]
+[node name="Floodlight2" parent="." instance=ExtResource("13_p2ph2")]
 transform = Transform3D(-0.8320503, 0, -0.5547002, 0, 1, 0, 0.5547002, 0, -0.8320503, -25, 0, -78)
 
-[node name="Enemydoor" parent="." instance=ExtResource("14_p2ph2")]
+[node name="Enemydoor" parent="." instance=ExtResource("14_x2r3s")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -14, 0, -80)
 section = 2
 
-[node name="Bladegate" parent="." instance=ExtResource("15_x2r3s")]
+[node name="Bladegate" parent="." instance=ExtResource("15_snd2d")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.6, 0, -52.6)
 hanging = true
 
-[node name="Grindrail3" parent="." instance=ExtResource("10_bft4o")]
+[node name="Grindrail3" parent="." instance=ExtResource("10_dxheb")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 0, -11)
 cells = 5
 
-[node name="Island3" parent="." instance=ExtResource("7_evhm1")]
+[node name="Island3" parent="." instance=ExtResource("7_jpmrd")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 0, -36)
 paint = 4
 
-[node name="Grindrail4" parent="." instance=ExtResource("10_bft4o")]
+[node name="Grindrail4" parent="." instance=ExtResource("10_dxheb")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 0, -41)
 cells = 7
 
-[node name="Gantry6" parent="." instance=ExtResource("5_tv1ub")]
+[node name="Gantry6" parent="." instance=ExtResource("5_jwct3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26, 2, -18)
 
-[node name="Ledgedoor4" parent="." instance=ExtResource("11_dxheb")]
+[node name="Ledgedoor4" parent="." instance=ExtResource("11_wm7hl")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 28, 2, -24)
 
-[node name="Gantry7" parent="." instance=ExtResource("5_tv1ub")]
+[node name="Gantry7" parent="." instance=ExtResource("5_jwct3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26, 2, -46)
 
-[node name="Ledgedoor5" parent="." instance=ExtResource("11_dxheb")]
+[node name="Ledgedoor5" parent="." instance=ExtResource("11_wm7hl")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 28, 2, -52)
 section = 2
 
-[node name="Gantry8" parent="." instance=ExtResource("5_tv1ub")]
+[node name="Gantry8" parent="." instance=ExtResource("5_jwct3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26, 6, -32)
 
-[node name="Ledgedoor6" parent="." instance=ExtResource("11_dxheb")]
+[node name="Ledgedoor6" parent="." instance=ExtResource("11_wm7hl")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 28, 6, -38)
 
-[node name="Palmtree5" parent="." instance=ExtResource("12_wm7hl")]
+[node name="Palmtree5" parent="." instance=ExtResource("12_1obrv")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 0, -4)
 
-[node name="Palmtree6" parent="." instance=ExtResource("12_wm7hl")]
+[node name="Palmtree6" parent="." instance=ExtResource("12_1obrv")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 23, 0, -7)
 
-[node name="Palmtree7" parent="." instance=ExtResource("12_wm7hl")]
+[node name="Palmtree7" parent="." instance=ExtResource("12_1obrv")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 12, 0, -75)
 
-[node name="Palmtree8" parent="." instance=ExtResource("12_wm7hl")]
+[node name="Palmtree8" parent="." instance=ExtResource("12_1obrv")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 0, -71)
 
-[node name="Floodlight3" parent="." instance=ExtResource("13_1obrv")]
+[node name="Floodlight3" parent="." instance=ExtResource("13_p2ph2")]
 transform = Transform3D(0.8320503, 0, 0.5547002, 0, 1, 0, -0.5547002, 0, 0.8320503, 25, 0, -2)
 
-[node name="Floodlight4" parent="." instance=ExtResource("13_1obrv")]
+[node name="Floodlight4" parent="." instance=ExtResource("13_p2ph2")]
 transform = Transform3D(-0.8320503, 0, 0.5547002, 0, 1, 0, -0.5547002, 0, -0.8320503, 25, 0, -78)
 
-[node name="Enemydoor2" parent="." instance=ExtResource("14_p2ph2")]
+[node name="Enemydoor2" parent="." instance=ExtResource("14_x2r3s")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 14, 0, -80)
 section = 2
 
-[node name="Rocks" parent="." instance=ExtResource("16_snd2d")]
+[node name="Rocks" parent="." instance=ExtResource("16_6cuyy")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 0, -71)
 
-[node name="Crates" parent="." instance=ExtResource("17_6cuyy")]
+[node name="Crates" parent="." instance=ExtResource("17_bet3j")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 0, -72)
 
-[node name="Elementcell" parent="." instance=ExtResource("18_bet3j")]
+[node name="Elementcell" parent="." instance=ExtResource("18_dvr1p")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.8, 0, -72.4)
 
-[node name="Gastank" parent="." instance=ExtResource("19_dvr1p")]
+[node name="Gastank" parent="." instance=ExtResource("19_c5f53")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11, 0, -73)
 
-[node name="Checkpoint" parent="." instance=ExtResource("20_c5f53")]
+[node name="Checkpoint" parent="." instance=ExtResource("20_g43i6")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -9)
 
-[node name="Fightzone" parent="." instance=ExtResource("21_g43i6")]
+[node name="Fightzone" parent="." instance=ExtResource("21_njivl")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -24)
 zone_name = "THE SPINNER"
 zone_size = Vector3(16, 4, 16)
 
-[node name="Checkpoint2" parent="." instance=ExtResource("20_c5f53")]
+[node name="Checkpoint2" parent="." instance=ExtResource("20_g43i6")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -35.5)
 section = 2
 
-[node name="Fightzone2" parent="." instance=ExtResource("21_g43i6")]
+[node name="Fightzone2" parent="." instance=ExtResource("21_njivl")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -2, -56)
 section = 2
 zone_name = "THE PLANK"
@@ -220,16 +221,22 @@ henchmen = PackedInt32Array(14, 18)
 captains = PackedInt32Array(1, 1)
 zone_size = Vector3(56, 8, 48)
 
-[node name="Blastdoor" parent="." instance=ExtResource("22_njivl")]
+[node name="Steroidcrate" parent="." instance=ExtResource("22_dexo3")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 20.5, 0, -40)
+
+[node name="Steroidcrate2" parent="." instance=ExtResource("22_dexo3")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -15, 0, -77)
+
+[node name="Blastdoor" parent="." instance=ExtResource("23_que07")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -80)
 section = 2
 
-[node name="Cavetunnel" parent="." instance=ExtResource("23_dexo3")]
+[node name="Cavetunnel" parent="." instance=ExtResource("24_usxd8")]
 transform = Transform3D(1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, 1, 0, 0, -80)
 cells = 2
 
-[node name="Sectionin" parent="." instance=ExtResource("24_que07")]
+[node name="Sectionin" parent="." instance=ExtResource("25_kb4rc")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
 
-[node name="Sectionout" parent="." instance=ExtResource("25_usxd8")]
+[node name="Sectionout" parent="." instance=ExtResource("26_46x7w")]
 transform = Transform3D(1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, 1, -6.993822e-07, 0, -88)

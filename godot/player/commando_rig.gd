@@ -151,7 +151,7 @@ func bone_index(n: String) -> int:
 
 func _process_modification() -> void:
 	var sk := get_skeleton()
-	if sk == null:
+	if sk == null or not sk.is_inside_tree():
 		return
 	if not _ok and not setup(sk):
 		return

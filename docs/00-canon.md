@@ -2,7 +2,7 @@
 
 Status as of 2026-12-14. Everything below was decided in the design chat. Where an idea was proposed and later corrected by the director (the user), only the corrected version is canon; the correction itself is logged in `01-decisions-log.md`. If any other document disagrees with this file, this file wins.
 
-Working title: **undecided**. Shortlist: AMMO-RICA (front-runner), RPM, DON'T LOOK BACK, SEVERANCE PACKAGE, HENCHPOCALYPSE, MOE DEMDOWN, BULLET HELL YEAH. Do not use "aura" in the title: "Aura Farmers" (a Steam zone-control game) and "Aura Farm" (a 4-player co-op tower-defense roguelike) already exist, and the aura-meme space is crowded.
+Title: **John Gunman** (#70). Tagline: **Big guns, big men, big fun** (#81).
 
 Engine: **Godot 4**. Director is building it.
 
@@ -40,7 +40,7 @@ PvP was considered too complicated: **co-op only**.
 
 Sources: weapon lockers, captain drops. During aura, power weapons have unlimited ammo.
 
-**Melee:** gives extra aura but is deliberately rare and risky. The game stays about lead, not brawling.
+**Melee** (in the game, #66): a left hook on F. Gives extra aura but is deliberately rare and risky. Steroids make it hit harder. The game stays about lead, not brawling.
 
 ## 4. Combo and aura (the core economy)
 
@@ -70,7 +70,6 @@ Anti-spam: repeating the same action gives less each time ("SEEN IT"); every sty
 - Tactical uses: survive a surround, protect a big combo through a chokepoint, burst down the hardest moment.
 
 ### Other aura modifiers (kept)
-- **Witnessed**: combo gains are multiplied when teammates have you on screen (×1.5, ×2 with all three watching). Keeps the squad fighting shoulder to shoulder.
 - **Running is discouraged**: sprinting away from enemies costs aura and combo; walking is rewarded. Advancing toward enemies and running to revive are exempt. A combat roll costs nothing so walking players can still dodge.
 - Cowering behind cover for too long drains a little.
 
@@ -134,11 +133,11 @@ Detailed grey-box (current draft): entry → tight corridor → two-tier release
 
 ## 9. Roguelite layer
 
-Between sections, pick one of three cards drawn from a combined pool of 16. Cards stack.
+Between sections, pick one of three cards drawn from a combined pool. Cards stack.
 
 Weapon (M60): Heavy Barrel (+20% fire rate) · Momentum (fire rate scales with combo, up to +50% at ×10) · Penetrator Rounds (pierce 3) · Ricochet Rounds (~30% of metal hits bounce to a nearby enemy) · Incendiary Belt (3 s burn, ignites props) · Explosive Tips (every 8th round is a small blast) · Knockback Rounds (bigger ragdoll launches) · Hair Trigger (fire rate climbs while held).
 
-Aura: Fast Charge (+25% charge) · Deep Reserves (+40% capacity) · Showman (+50% style spikes) · Director's Cut (+0.2 s per kill and +8 s cap on top of the built-in extension) · Overflow (meter to 150%, stronger blowout) · Slow Burn (+1 s combo timer, slower decay) · Witness Protection (Witnessed ×2 / ×2.5) · Not Today (once per section, auto-spend aura to refuse a down).
+Aura: Fast Charge (+25% charge) · Deep Reserves (+40% capacity) · Showman (+50% style spikes) · Director's Cut (+0.2 s per kill and +8 s cap on top of the built-in extension) · Overflow (meter to 150%, stronger blowout) · Slow Burn (+1 s combo timer, slower decay) · Not Today (once per section, auto-spend aura to refuse a down).
 
 Target: 2-4 aura activations per 3-section run.
 
@@ -146,7 +145,7 @@ Target: 2-4 aura activations per 3-section run.
 
 In: M60 · henchmen (gun-shooting, ragdoll, Wilhelm-style screams) and captains · combo and style actions (one-liner, cigar/joint, handshake, don't-look) · personal aura with built-in kill extension · exploding props · trigger waves with lulls · 3-section run · weapon and aura upgrade picks · drum grenade launcher · 4-player co-op · sound pass · CERN signage and PA flavour.
 
-Out (later): other weapons and power weapons, power-ups (Mogging Tuesday, Overdrive, Bulwark), Heavy boss, mega dinosaurs, full medal list, full voice bank, melee, character gimmicks.
+Out (later): other weapons and power weapons, power-ups (Mogging Tuesday, Overdrive, Bulwark), Heavy boss, mega dinosaurs, full medal list, full voice bank, character gimmicks.
 
 Build order: (1) M60 feels great against dummies in a grey-box tunnel; stop and fix if not. (2) Henchmen deaths and audio. (3) Combo, style actions, aura. (4) Exploding props. (5) Three sections, waves, lulls, upgrade picks. (6) Upgrade pools. (7) Sound and signage.
 
@@ -157,7 +156,7 @@ Mogging Tuesday power-up (golden calendar page; mog field freezes and demoralise
 ## 12. Art, HUD, audio
 
 - **Art direction: not locked.** The director wants **80s retro** and real rendering styles (cartoon, cel-shaded and so on), not just UI palettes. Explorations: a Design Lab (49 HUD palette/type directions) and a live Rendering Lab (19 real-time rendering styles, each with a Godot recipe). Concept renders were made for cel-shaded 3D, 80s Saturday-morning cartoon cel, airbrushed action poster and 16-bit pixel art.
-- HUD: combo multiplier + kills + timer, personal aura meter (charging → READY), one-liner pop, medal toasts, upgrade cards, captain marker, downed state. Recommended hybrid: a diegetic glow on the character that grows with charge (teammates can read it, which feeds Witnessed) plus a compact corner readout.
+- HUD: combo multiplier + kills + timer, personal aura meter (charging → READY), one-liner pop, medal toasts, upgrade cards, captain marker, downed state. Recommended hybrid: a diegetic glow on the character that grows with charge (teammates can read it) plus a compact corner readout.
 - Audio: classic action-movie palette. Ricochet whines (randomised, rate-limited), brass tinkling, surface-specific impacts, big bassy explosions, corridor slapback reverb, ducking for key lines, original Wilhelm-style screams. Music: brassy spy / surf / 80s guitar that ramps with wave intensity; Pure Aura switches to a heavy guitar version.
 
 ## 13. Open questions

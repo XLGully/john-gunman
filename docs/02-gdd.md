@@ -6,7 +6,7 @@ Status: MVP design, derived from `00-canon.md` (which wins any conflict). Number
 
 A 4-player co-op PvE horde shooter. A cliché black-ops anti-terror unit of 80s action heroes hip-fires belt-fed machine guns down the tunnels of CERN, mowing down hundreds of comical henchmen, and uncovers a Bond-villain lair hiding a deep-state top-secret project. Nobody briefed them properly: their own briefing is redacted. Straight-faced absurd: everyone plays it 100% sincere while doing ridiculous things.
 
-Co-op only. Working title undecided (AMMO-RICA front-runner).
+Co-op only. Title: John Gunman.
 
 ## 2. Pillars
 
@@ -26,7 +26,7 @@ You are the hero of an 80s action film who has been dropped into the wrong movie
 
 ### 10-second loop
 
-Hold the trigger → kills chain (each refreshes the ~3 s combo timer, `combo.timer_s` = 3.0) → multiplier climbs ×1 → ×2 → ×3 → ×5 → ×10 → each kill streams score into your aura meter → slot a style action in the gap (one-liner after a big kill, cigar drag, handshake, walk away from an explosion) to spike the multiplier and refresh the timer → stay walking and stay in teammates' view (Witnessed) for more charge.
+Hold the trigger → kills chain (each refreshes the ~3 s combo timer, `combo.timer_s` = 3.0) → multiplier climbs ×1 → ×2 → ×3 → ×5 → ×10 → each kill streams score into your aura meter → slot a style action in the gap (one-liner after a big kill, cigar drag, handshake, walk away from an explosion) to spike the multiplier and refresh the timer → stay walking.
 
 Tension: style actions pay most but expose you (`style.animation_s` = 1.2 s not firing); sprinting away or cowering drains aura.
 
@@ -44,18 +44,18 @@ Three short sections (Service tunnel → Beam pipe and bridge → Redacted blast
 
 ### Primary: heavy machine guns (unlimited ammo, hipfire only, always available)
 
-**M60 (MVP).** Fires immediately: no spin-up, no heat. Heavy belt-fed rhythm, brass pouring out.
+**M60 (MVP).** Fires immediately, slowly at first, then climbs the longer you hold. No heat. Heavy belt-fed rhythm, brass pouring out.
 
 | Stat | Key | Default |
 |---|---|---|
-| Fire rate | `m60.fire_rate_rpm` | 600 |
-| Damage per round | `m60.damage` | 34 |
+| Fire rate | `m60.fire_rate_rpm` | 250, climbing to 475 |
+| Damage per round | `m60.damage` | 5 |
 | Hipfire spread | `m60.hipfire_spread_deg` | 2.5 |
 | Range | `m60.range_m` | 80 |
 | Recoil kick | `m60.recoil_kick` | 0.02 |
 | Casing every N rounds | `m60.casing_eject_every` | 1 |
 
-34 damage one-shots a henchman (30 hp); a captain (300 hp) takes 9 rounds, about 0.9 s at 600 rpm.
+5 damage drops a henchman (30 hp) in 6 rounds, 3 to the head; a captain (300 hp) takes 60.
 
 **Later primaries:** minigun (fire rate ramps while held, spins down slowly on release, whine climbs with rate), M249, MG3 (absurd fire rate). Removed: overheat, redline and venting.
 
@@ -73,7 +73,7 @@ Sources: weapon lockers and captain drops. During aura, power weapons have unlim
 
 ### Melee
 
-Gives extra aura but is deliberately rare and risky. Out of MVP. The game stays about lead, not brawling.
+A left hook on F (#66). Kills score double, so they give extra aura, but it is deliberately rare and risky. Steroids multiply its damage. The game stays about lead, not brawling.
 
 ## 6. Combo and style actions
 
@@ -92,7 +92,7 @@ Anti-spam: repeating the same action within 20 s gives half as much each time ("
 
 ## 7. Aura
 
-- **Personal**: each player has their own meter, charged by their own combo (score × total multiplier × Witnessed × charge scale). Capacity 1500.
+- **Personal**: each player has their own meter, charged by their own combo (score × total multiplier × charge scale). Capacity 1500.
 - **Spent as one full-power blowout ("Pure Aura")** when the meter is full, at the moment the player chooses. Tactical in timing only. Full meter only, no pausing.
 - **Activation**: 1.5 s slow-mo cut, sunglasses slide on, low hero camera, guitar kicks in.
 - **Effects**: combo timer frozen, double damage, explosions ×1.5, henchmen panic and scatter, unlimited power-weapon ammo.
@@ -101,13 +101,12 @@ Anti-spam: repeating the same action within 20 s gives half as much each time ("
 - **Synchronized aura**: two or more players activating within 1 s of each other get ×1.25 duration and ×1.25 damage.
 - Tactical uses: survive a surround, protect a big combo through a chokepoint, burst down the hardest moment.
 
-Pacing at defaults: a solo, unwitnessed, no-style chain fills the meter in 87 kills; witnessed by one teammate, 67; by all three, 57.
+Pacing at defaults: one unbroken chain with no style actions fills the meter in about 40 kills.
 
-## 8. Witnessed, running, cowering
+## 8. Running and cowering
 
 | Modifier | Rule | Default |
 |---|---|---|
-| Witnessed | Aura gains multiplied while teammates have you on screen | ×1.5 (one or two watching), ×2.0 (all three) |
 | Running | Sprinting away from enemies drains aura and accelerates the combo timer; advancing and running to revive exempt | 40 aura/s |
 | Combat roll | Free; lets walking players dodge | 3 m, 1.2 s cooldown |
 | Cowering | Sitting out of the fight behind cover beyond a grace period drains a little | 4 s grace, then 5 aura/s |
@@ -161,7 +160,7 @@ Every chokepoint has one. Red barrels, gas cylinders, cryo coolant tanks, transf
 
 ## 12. Roguelite layer
 
-Between sections each player picks one of three cards drawn from a combined pool of 16. Cards stack.
+Between sections each player picks one of three cards drawn from a combined pool (the first designs are below; all 29 live cards are in `godot/data/upgrades.json`). Cards stack.
 
 | Weapon (M60) | Aura |
 |---|---|
@@ -171,13 +170,13 @@ Between sections each player picks one of three cards drawn from a combined pool
 | Ricochet Rounds: ~30% of metal hits bounce to a nearby enemy | Director's Cut: +0.2 s per kill and +8 s cap on top of the built-in extension |
 | Incendiary Belt: 3 s burn, ignites props | Overflow: meter to 150%, stronger blowout |
 | Explosive Tips: every 8th round is a small blast | Slow Burn: +1 s combo timer, slower decay |
-| Knockback Rounds: bigger ragdoll launches | Witness Protection: Witnessed ×2 / ×2.5 |
-| Hair Trigger: fire rate climbs while held | Not Today: once per section, auto-spend aura to refuse a down |
+| Knockback Rounds: bigger ragdoll launches | Not Today: once per section, auto-spend aura to refuse a down |
+| Hair Trigger: fire rate climbs while held | |
 
 ## 13. Co-op
 
 - 4 players, host-authoritative, drop-in at section boundaries (assumption, see `10-open-questions.md`).
-- Co-op is load-bearing in the design: handshake needs two players, Witnessed rewards staying in view, synchronized aura rewards coordination, revives create running-to-help moments (exempt from the running penalty).
+- Co-op is load-bearing in the design: handshake needs two players, synchronized aura rewards coordination, revives create running-to-help moments (exempt from the running penalty).
 - Downed: combo resets; aura meter is kept; teammates revive in 3 s; bleed-out 30 s.
 - Each player's aura glow is visible to the squad so everyone can see who is close to READY and plan a sync.
 
@@ -189,7 +188,7 @@ Between sections each player picks one of three cards drawn from a combined pool
 | Henchmen (gun-shooting, ragdolls, Wilhelm-style screams) and captains | Quad rockets, akimbo shotguns, bow, charge laser | Heavy boss, charger, rafter sniper, breacher |
 | Combo + one-liner, cigar/joint, handshake, don't-look | Full medal list | Mega dinosaurs |
 | Personal aura with built-in kill extension | Full voice library | Henchman/officer VO library |
-| Exploding props | Melee | Aura reputation across runs |
+| Exploding props, melee | | Aura reputation across runs |
 | Trigger waves with lulls; 3-section run | Character gimmicks (only if reopened) | Big Lez backstory |
 | Weapon and aura upgrade picks | | |
 | Drum grenade launcher | | |

@@ -52,6 +52,9 @@ var done := false
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	layer = 110
+	if not StudioConfig.get_value("voice", "story", true):
+		finish.call_deferred()
+		return
 	var bg := ColorRect.new()
 	bg.color = Color("081318")
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -60,13 +63,15 @@ func _ready() -> void:
 	_add_text(heading, 0.35, 35, Color("f0efe0"))
 	_add_text(caption, 0.65, 24, Color.WHITE)
 	var skip := Button.new()
-	skip.text = "SKIP BRIEFING   [ESC]"
+	skip.text = "SKIP BRIEFING   [ESC / MENU]"
 	skip.pressed.connect(finish)
 	bg.add_child(skip)
 	skip.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 30)
+	audio.bus = &"Dialogue"
+	caption.visible = StudioConfig.get_value("voice", "subtitles", true)
 	add_child(audio)
 	audio.finished.connect(finish)
-	audio.stream = load(TRACK) as AudioStream
+	audio.stream = StudioConfig.sound_stream(TRACK)
 	audio.play()
 
 
@@ -105,7 +110,10 @@ func _process(_delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_ESCAPE, KEY_SPACE, KEY_ENTER]:
+	if event is InputEventJoypadButton and event.pressed and event.button_index in [JOY_BUTTON_START, JOY_BUTTON_A, JOY_BUTTON_B]:
+		get_viewport().set_input_as_handled()
+		finish()
+	elif event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_ESCAPE, KEY_SPACE, KEY_ENTER]:
 		get_viewport().set_input_as_handled()
 		finish()
 

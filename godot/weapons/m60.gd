@@ -5,10 +5,14 @@ extends Node3D
 ## Reload    : R, or by itself when the belt runs out. While he swaps belts a marker runs
 ##             along a bar; R again in the marked zone: dead centre ("perfect") slams the
 ##             belt in at once, anywhere else in it ("good") halves what is left. Miss and it
-##             jams a moment. A faster reload is the whole reward: no fire-rate boost.
+##             jams a moment. Never a fire-rate boost.
+##             A perfect one also adds m60.reload_perfect_mult_bonus to the multiplier, if at
+##             least m60.reload_bonus_min_spent of the belt was gone (no topping up for free).
 ##             Spare belts are endless. Pure Aura finishes a reload on the spot and the belt doesn't
 ##             run down while it lasts.
 ## Rate      : m60.fire_rate_rpm * fire_rate_mult (Heavy Barrel)
+##             * wind-up: base rate for the first m60.ramp_slow_rounds of a burst, then up to
+##               m60.ramp_top_mult over the next m60.ramp_rounds. Letting go starts it over
 ##             * Momentum bonus (combo_fire_rate_bonus_at_max scaled by combo)
 ##             * Hair Trigger ramp (hold_ramp_max_mult over m60.hold_ramp_time_s)
 ## Accuracy  : random direction inside a cone of m60.hipfire_spread_deg
@@ -34,10 +38,11 @@ var reload_hit := false    ## ...and it landed
 var zone_at := 0.5         ## centre of this reload's timing zone, 0..1 along the bar
 var _reload_t := 0.0
 var _reload_len := 1.0
-var _accum := 0.0
+var _accum := 1.0
 var _belt_audio: AudioStreamPlayer3D
 var _belt_mesh: Node3D     ## the belt hanging off the gun (hidden while he swaps it)
 var _hold_t := 0.0
+var burst := 0             ## rounds fired since the trigger was last pulled
 var _muzzle: Marker3D
 var _flash_light: OmniLight3D
 var _flash_mesh: MeshInstance3D
@@ -127,8 +132,7 @@ func _ready() -> void:
 	_flash_root.visible = false
 	_audio = AudioStreamPlayer3D.new()
 	var rnd := AudioStreamRandomizer.new()
-	for v in range(ProceduralSfx.GUNSHOT_VARIANTS):
-		rnd.add_stream(-1, ProceduralSfx.gunshot(v))
+	rnd.add_stream(-1, StudioConfig.sound_stream("res://audio/weapons/m60.wav"))
 	rnd.random_pitch = 1.0 + Tuning.get_float("feel.gunshot_pitch_var")
 	rnd.random_volume_offset_db = 1.5
 	_audio.stream = rnd
@@ -227,9 +231,15 @@ func get_muzzle_position() -> Vector3:
 	return _muzzle.global_position
 
 
+## Where this burst is in its wind-up: 1 = base rate.
+func ramp_mult() -> float:
+	var k := float(burst - Tuning.get_int("m60.ramp_slow_rounds")) / maxf(Tuning.get_float("m60.ramp_rounds"), 1.0)
+	return lerpf(1.0, Tuning.get_float("m60.ramp_top_mult"), clampf(k, 0.0, 1.0))
+
+
 func shots_per_second() -> float:
 	var rate := Tuning.get_float("m60.fire_rate_rpm") / 60.0
-	rate *= Tuning.get_mod("m60.fire_rate_mult", 1.0)
+	rate *= Tuning.get_mod("m60.fire_rate_mult", 1.0) * ramp_mult()
 	var momentum := Tuning.get_mod("m60.combo_fire_rate_bonus_at_max", 0.0)
 	if momentum > 0.0 and owner_player != null:
 		var top := Tuning.get_float("combo.max_mult")
@@ -271,7 +281,10 @@ func press_reload() -> void:
 	reload_tried = true
 	var off := absf(reload_progress() - zone_at)
 	if off <= Tuning.get_float("m60.reload_perfect_w") * 0.5:
+		var spent := 1.0 - float(belt) / float(belt_size())
 		_finish_reload("perfect")
+		if spent >= Tuning.get_float("m60.reload_bonus_min_spent"):
+			owner_player.combo.add_perfect_reload()
 	elif off <= Tuning.get_float("m60.reload_zone_w") * 0.5:
 		reload_hit = true
 		_reload_len = _reload_t + (_reload_len - _reload_t) * Tuning.get_float("m60.reload_good_mult")
@@ -324,7 +337,7 @@ func _tick_reload(dt: float) -> void:
 		return  # swapped to the launcher: finish when he comes back to it
 	_reload_t += dt
 	if _belt_mesh != null:
-		_belt_mesh.visible = reload_progress() < 0.12  # old belt drops away
+		_belt_mesh.visible = reload_progress() < 0.12 or reload_progress() >= 0.79
 	if _reload_t >= _reload_len:
 		_finish_reload("done")
 
@@ -346,8 +359,9 @@ func _physics_process(delta: float) -> void:
 			_fire_shot()
 	else:
 		_hold_t = 0.0
-		# Next press fires immediately: no spin-up on the M60.
-		_accum = 1.0
+		burst = 0
+		# The next press fires at once, but clicking fast never beats holding the trigger.
+		_accum = minf(_accum + delta * shots_per_second() * comp, 1.0)
 
 
 func _process(delta: float) -> void:
@@ -376,6 +390,7 @@ static func pierce_hits(pierce_count: int, upgrade_pierce: int) -> int:
 
 func _fire_shot() -> void:
 	shots_fired += 1
+	burst += 1
 	if not owner_player.is_aura_active():
 		belt -= 1
 	# the hit ray starts inside the hero (close enemies can't swallow it); tracers start
@@ -462,7 +477,7 @@ func _fire_shot() -> void:
 	_muzzle_flash()
 	_audio.play()
 	# fire-rate cards must not stack up extra climb: the kick per second stays the same
-	var rate_k := minf(1.0, Tuning.get_float("m60.fire_rate_rpm") / 60.0 / maxf(shots_per_second(), 0.01))
+	var rate_k := minf(1.0, Tuning.get_float("m60.fire_rate_rpm") / 60.0 * ramp_mult() / maxf(shots_per_second(), 0.01))
 	owner_player.add_recoil(Tuning.get_float("m60.recoil_kick") * Tuning.get_mod("m60.recoil_mult", 1.0) * rate_k)
 	owner_player.add_fire_shake(_hold_t)
 	var kick_m := Tuning.get_float("feel.gun_kick_m")

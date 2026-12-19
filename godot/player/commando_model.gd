@@ -59,6 +59,7 @@ var _recoil := 0.0
 var _last_shots := 0
 var _last_drum := -1
 var _aim_w := 1.0
+var _punching := false
 var _pose_mode := CommandoRig.POSE_NONE
 var _pose_w := 0.0
 var _t := 0.0
@@ -164,6 +165,7 @@ func set_stage(s: int, animate: bool) -> void:
 		return
 	_stages[_stage].visible = false
 	_rigs[_stage].active = false
+	_rigs[_stage].rock = Vector2.ZERO
 	_stage = s
 	_stages[_stage].visible = true
 	_rigs[_stage].active = true
@@ -245,17 +247,21 @@ func _build_belt() -> void:
 ## Returns the blend weight for the hand IK and sets its target.
 func _reload_hand(p: Player, rig: CommandoRig, dt: float) -> float:
 	var g := p.m60
-	var on := g.reloading and g.visible
+	var drum := p.grenade_launcher.visible and p.grenade_launcher.is_reloading()
+	var on := (g.reloading and g.visible) or drum
 	_reload_w = move_toward(_reload_w, 1.0 if on else 0.0, dt * 6.0)
-	var k := g.reload_progress()
-	_new_belt.visible = on and k > 0.22
+	var k := p.grenade_launcher.reload_progress() if drum else g.reload_progress()
+	_new_belt.visible = on and not drum and k > 0.22 and k < 0.79
 	if _reload_w <= 0.0:
 		return 0.0
 	var b := global_basis
 	var hip := global_position + b * Vector3(-0.3, 0.92, 0.05)
 	var feed := g.belt_feed_position() + b * Vector3(-0.07, 0.1, 0.0)
-	if on:
-		var up := smoothstep(0.25, 0.48, k)
+	if drum:
+		var hold := smoothstep(0.0, 0.16, k) - smoothstep(0.82, 1.0, k)
+		rig.cigar_target_global = hip.lerp(p.grenade_launcher.drum_position() + b * Vector3(-0.13, -0.06, 0.0), hold)
+	elif on:
+		var up := smoothstep(0.25, 0.48, k) - smoothstep(0.81, 1.0, k)
 		# holds it at the feed, jiggling it in; a jam makes him fight it
 		var wiggle := sin(_t * (38.0 if g.reload_tried and not g.reload_hit else 14.0)) * (0.02 if g.reload_tried and not g.reload_hit else 0.008)
 		rig.cigar_target_global = hip.lerp(feed, up) + b * Vector3(0.0, sin(up * PI) * 0.12 + wiggle, -0.12 * sin(up * PI))
@@ -263,6 +269,33 @@ func _reload_hand(p: Player, rig: CommandoRig, dt: float) -> float:
 		_new_belt.global_transform = Transform3D(b.orthonormalized(), _lhand_socket[_stage].global_position)
 	rig.rock = Vector2(-0.35, 0.0) * _reload_w * smoothstep(0.2, 0.5, k) if on else rig.rock.lerp(Vector2.ZERO, minf(1.0, dt * 10.0))
 	return _ease(_reload_w)
+
+
+# ------------------------------------------------------------------ melee
+## The left hook: cocked back at the ribs, thrown across at chest height with the shoulders
+## behind it, then home. Returns the hand IK weight (0 = not punching).
+func _punch_hand(p: Player, rig: CommandoRig) -> float:
+	if not p.melee.is_swinging():
+		if _punching:
+			_punching = false
+			rig.rock = Vector2.ZERO
+		return 0.0
+	_punching = true
+	var k := p.melee.progress()
+	var hit := p.melee.strike_at()
+	var b := global_basis
+	var cocked := p.global_position + b * Vector3(-0.5, 1.15, 0.1)
+	var out := p.global_position + b * Vector3(0.05, 1.42, -0.85)
+	if k < hit:
+		var wind := k / hit
+		rig.cigar_target_global = cocked.lerp(out, smoothstep(0.45, 1.0, wind))
+		rig.rock = Vector2(lerpf(0.5, -0.75, smoothstep(0.35, 1.0, wind)), 0.0)
+		return _ease(wind * 2.0)
+	var back := (k - hit) / (1.0 - hit)
+	rig.cigar_target_global = out + b * Vector3(0.22 * back, -0.15 * back, 0.1 * back)
+	var w := 1.0 - smoothstep(0.35, 1.0, back)
+	rig.rock = Vector2(-0.75 * w, 0.0)
+	return w
 
 
 # ------------------------------------------------------------------ weapons
@@ -393,7 +426,10 @@ func _drive_rig(delta: float) -> void:
 	var rw := _reload_hand(p, rig, dt)
 	var cw := 0.0 if rw > 0.0 else _cigar_hand_weight()
 	rig.cigar_w = maxf(cw, rw)
-	if cw > 0.0:
+	var punch := _punch_hand(p, rig)
+	if punch > 0.0:
+		rig.cigar_w = punch
+	elif cw > 0.0:
 		rig.cigar_target_global = _ember.global_position + Vector3.DOWN * 0.11 + _head_anchor[_stage].global_basis.z * 0.02
 	if _lighter != null and _lighter.visible:
 		_lighter.global_basis = Basis(Vector3.UP, yaw)  # flame stays upright in the fist

@@ -400,6 +400,7 @@ label.f{font:600 13px var(--body);letter-spacing:0;text-transform:none;color:var
 .refphoto{max-width:760px}
 
 </style>
+<link rel="stylesheet" href="desk.css">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -428,6 +429,7 @@ label.f{font:600 13px var(--body);letter-spacing:0;text-transform:none;color:var
     <li><a href="#reference" data-route="reference">Reference</a></li>
     <li><a href="#storyboard" data-route="storyboard">Storyboard</a></li>
     <li><a href="#prototyping" data-route="prototyping">Milestones</a></li>
+    <li><a href="#director" data-route="director">Build &amp; audio</a></li>
   </ol>
 </nav>
 <div class="banner" id="banner" role="status" hidden></div>
@@ -509,6 +511,10 @@ label.f{font:600 13px var(--body);letter-spacing:0;text-transform:none;color:var
       <div class="wide"><button class="btn hot" type="submit">Add playtest entry</button></div>
     </form>
     <ul class="ptlog" id="pt"></ul>
+  </section>
+  <section data-view="director" id="desk" hidden>
+    <h2>Game studio</h2>
+    <p>Run <b>Open Studio HQ.cmd</b> in the Quiet-Diplomacy folder for build launch, HUD controls and audio playback. The local helper connects this page to the game files.</p>
   </section>
 </main>
 <div id="toast" role="status" aria-live="polite" hidden></div>
@@ -1960,7 +1966,7 @@ document.addEventListener('submit', e => {
 });
 
 // ---------- routing ----------
-const ROUTES = ['goals', 'questions', 'levels', 'names', 'notes', 'workspace', 'admin-panel', 'framework', 'reference', 'storyboard', 'prototyping'];
+const ROUTES = ['goals', 'questions', 'levels', 'names', 'notes', 'workspace', 'admin-panel', 'framework', 'reference', 'storyboard', 'prototyping', 'director'];
 function route() {
   const r = ROUTES.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'goals';
   document.querySelectorAll('[data-view]').forEach(s => s.hidden = s.dataset.view !== r);
@@ -1975,5 +1981,6 @@ route(); renderUpgrades(); renderFrameworkDiagram(); renderReference(); renderLe
 initStore(); initDownloads();
 }
 </script>
+<script src="desk.js"></script>
 </body>
 </html>

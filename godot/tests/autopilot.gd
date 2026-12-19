@@ -119,7 +119,19 @@ func _physics_process(delta: float) -> void:
 			elif _phase_t > 3.5:
 				_shot("finale_reveal")
 			return
-		_finish()
+		_player.force_fire = false
+		_player.bot_move_dir = Vector3.ZERO
+		if _phase != "augment":
+			_set_phase("augment")
+		var box := _level_container()
+		if _phase_t > 60.0:
+			print("AUTOPILOT: never reached the container at %s, stuck at %s" % [box.global_position.round(), _player.global_position.snappedf(0.1)])
+		if box == null or (_stats["upgrades"] as Array).size() > 2 or _phase_t > 60.0:
+			_finish()
+		elif _phase_t > 3.5 and _player.global_position.distance_to(box.stand_position()) > 0.8:
+			_player.bot_move_dir = _nav_step_toward(box.stand_position())
+			if fmod(_phase_t, 3.0) < 0.5 and _player.get_real_velocity().length() < 1.0:  # wedged on an edge
+				_player.bot_move_dir = _player.bot_move_dir.rotated(Vector3.UP, 1.9)
 		return
 	if _shots and _director.boss != null:  # Collider finale: the General's mutation beats
 		var bst := int(_director.boss.stage)
@@ -168,6 +180,10 @@ func _physics_process(delta: float) -> void:
 				_set_phase("fight")
 		"fight":
 			_fight(delta)
+
+
+func _level_container() -> AugmentContainer:
+	return (main.get("level") as LevelBuilder).augment_container
 
 
 func _set_phase(p: String) -> void:
@@ -315,7 +331,7 @@ func _finish() -> void:
 	var checks := {
 		"run completed (3 sections)": RunState.run_complete and int(_stats["sections_cleared"]) == 3,
 		"9 waves cleared": int(_stats["waves_cleared"]) == 9,
-		"2 upgrades picked": (_stats["upgrades"] as Array).size() == 2,
+		"3 upgrades picked (2 section breaks, 1 from the container)": (_stats["upgrades"] as Array).size() == 3,
 		"kills > 200": int(_stats["kills"]) > 200,
 		"aura activated": int(_stats["aura_activations"]) >= 1,
 		"aura ended with shockwave": int(_stats["aura_ends"]) >= 1,

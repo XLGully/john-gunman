@@ -6,7 +6,7 @@ rewriting gameplay code. This is the plan.
 ## What is already co-op-shaped
 
 - **No global player.** Everything finds players through the `"players"` group
-  (henchman targeting, panic, explosions, handshake partners, witnessed bonus,
+  (henchman targeting, panic, explosions, handshake partners,
   synchronized aura, checkpoints). Only `Player.is_local` reads input, owns the
   current camera and drives the HUD.
 - **One spawn seam:** `main.gd::spawn_player(peer_id, pos, is_local)`. `Player.peer_id`
@@ -30,12 +30,14 @@ rewriting gameplay code. This is the plan.
 3. **Spawning:**
    - `MultiplayerSpawner` under `Players` (spawn function calls `spawn_player`), and one
      under `Enemies` (spawns `Henchman` with `{captain: bool, position}`).
+   - Enemy bullets (`EnemyFire`): the host flies them and applies damage; clients get
+     `enemy_shot(from, dir)` and fly a harmless copy (damage 0) for looks and sound.
    - Corpses, tracers, casings and explosion VFX are **not** replicated as nodes;
      the server sends RPCs (`enemy_died(id, launch_velocity)`, `explosion(pos, radius)`)
      and every peer simulates the cosmetic result locally.
 4. **Synchronization:**
    - `MultiplayerSynchronizer` on Player: position, yaw/pitch, velocity, current_weapon,
-     downed, health, aura state/meter (for the diegetic glow / Witnessed).
+     downed, health, aura state/meter (for the diegetic glow).
    - `MultiplayerSynchronizer` on Henchman: position, rotation, mode. AI runs on the
      server only (`if not multiplayer.is_server(): return` in `_physics_process`).
 5. **Shooting:** client sends `fire_state(held, aim_origin, aim_dir)` at tick rate; the
@@ -52,9 +54,10 @@ rewriting gameplay code. This is the plan.
    move the modifier dictionary onto each Player (`Player.mods`) and have weapon/aura
    code read `owner_player.get_mod(key)`; keep run-wide cards in Tuning.
 9. **Downed / revive:** replace the solo auto-revive (`player.solo_auto_revive`) with
-   a hold-to-revive interaction (`player.revive_time_s`) validated by the server.
-10. **Pausing:** the game never pauses (upgrade pick happens during the lull), so this
-    already works in co-op; every player picks for themselves once upgrades are per-player.
+   a hold-to-revive interaction (`player.revive_time_s`) validated by the server. Add the
+   handshake revive animation on both heroes here (decision #69, spec section 12).
+10. **Pausing:** the menu pauses only offline (`GameMenu._apply_pause`); online the match
+    carries on behind it. Upgrade picks never pause; every player picks for themselves once upgrades are per-player.
 
 ## Still assumes one player (audit, 2026-12-16)
 
@@ -64,10 +67,14 @@ rewriting gameplay code. This is the plan.
 | `aura.gd`, `aura_fx.gd`, `main.gd` | `Engine.time_scale` slows the whole process | Plan step 7 |
 | `main.gd` `local_player`, HUD, `HypeAnnouncer` | One local player, one HUD and voice | One HUD per local player (splitscreen); online is fine |
 | `Player` input | Reads global input actions and the one mouse | Per-device input for splitscreen; online is fine |
+| Dev tweaks (`Tuning.set_tweak`, `main._cheat`) | Changes this process only | Host only, sent to everyone |
+| `GameMenu` | One menu, for the local player | One per seat for splitscreen: it already takes its player and seat |
+| `Melee` | The local player's own process decides who the punch hits (`_land`) | `swing()` becomes a request; the host runs `_land()` |
 | `player.solo_auto_revive` | Solo revive | Plan step 9 |
+| `AugmentContainer`, `SteroidCrate` | Claims are per player already, but each process decides its own; only the local player's visit opens cards, because offers are run-wide | Host owns the claim lists; one offer per player with `Player.mods` |
 | Enemies, waves, drops, `RunState.rng`, `randf()` | Rolled locally in every process | Roll on the host, send results. Deaths, ragdolls and sparks may differ per client |
 | `runtime/spinner_body.gd` (spinning decks, planks, arms) | Each copy runs its own `clock` | Share the host's `clock`; the angle follows from it |
 | `SpawnDoor`, ledge goons (`henchman._hold_ledge_move`) | Door choice, offsets and posts are rolled locally | Host rolls, as for enemies |
 | Fight zones (`WaveDirector._on_trigger`) | The first player in starts the fight for everyone | Decide: gather first, or pull the others in |
 
-Already per player: combo, aura meter, style actions, steroid stage (`Juice`), traversal, camera boom, weapons. Starts and checkpoints spread four players out (`LevelBuilder.spread`), and a rope takes one player at a time (`SwingRope.is_held`).
+Already per player: settings (look, FOV, HUD layout, by `Player.seat`), combo, aura meter, style actions, steroid stage (`Juice`), traversal, camera boom, weapons. Starts and checkpoints spread four players out (`LevelBuilder.spread`), and a rope takes one player at a time (`SwingRope.is_held`).

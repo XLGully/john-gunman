@@ -7,6 +7,7 @@ extends Node
 ##   style_bonus = + style.mult_bonus per style action landed INSIDE a timing window
 ##
 ##                 + whatever chained stunts earned (add_flow, see Traversal)
+##                 + m60.reload_perfect_mult_bonus per perfect reload (add_perfect_reload)
 ##
 ## Timing window (style.window_s, shown as a prompt with a shrinking bar): opens on every
 ## medal; any style action inside it scores (one per window).
@@ -162,6 +163,13 @@ func add_flow(gain: float) -> float:
 	best_mult = maxf(best_mult, mult())
 	_emit_changed()
 	return mult() - before
+
+
+## A dead-centre reload: adds to the multiplier like a stunt does. Returns the gain applied.
+func add_perfect_reload() -> float:
+	var gain := add_flow(Tuning.get_float("m60.reload_perfect_mult_bonus"))
+	Events.style_action.emit(owner_player, "perfect_reload", gain, true)
+	return gain
 
 
 func tick(dt: float) -> void:

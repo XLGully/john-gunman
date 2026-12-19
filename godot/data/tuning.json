@@ -2,9 +2,9 @@
   "_about": "Every gameplay number in one place. The Godot prototype reads this at startup (Tuning autoload); the Studio HQ admin panel edits and exports the same schema. Defaults follow docs/00-canon.md.",
   "version": 1,
   "m60": {
-    "fire_rate_rpm": 480,
+    "fire_rate_rpm": 250,
     "belt_rounds": 80,
-    "damage": 34,
+    "damage": 5,
     "hipfire_spread_deg": 3.0,
     "range_m": 80,
     "recoil_kick": 0.02,
@@ -18,7 +18,8 @@
     "score_henchman": 10,
     "score_captain": 50,
     "score_prop_kill_bonus": 2.0,
-    "score_headshot_bonus": 2.0
+    "score_headshot_bonus": 2.0,
+    "score_melee_bonus": 2.0
   },
   "style": {
     "mult_bonus": 1,
@@ -66,6 +67,7 @@
     "per_captain": 1.5,
     "per_medal": 0.3,
     "per_flow_link": 0.5,
+    "per_crate": 8,
     "down_loss": 10,
     "damage_at_critical": 0.25
   },
@@ -84,10 +86,6 @@
     "sync_duration_mult": 1.25,
     "sync_damage_mult": 1.25,
     "target_activations_per_run": 4
-  },
-  "witnessed": {
-    "one_watching_mult": 1.5,
-    "all_watching_mult": 2.0
   },
   "movement": {
     "gravity_mps2": 20.0,
@@ -141,7 +139,7 @@
     "spawn_interval_s": 0.35
   },
   "player": {
-    "health": 301,
+    "health": 300,
     "revive_time_s": 3.0,
     "downed_bleedout_s": 30.0
   }

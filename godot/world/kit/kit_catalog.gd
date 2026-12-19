@@ -79,6 +79,8 @@ const ROWS := {
 		["ledge_door", "Ledge door", "kit_marker", {"kind": 2, "hold_ledge": true}, "Enemy door whose goons stay on their ledge and shoot."],
 		["checkpoint", "Checkpoint", "kit_marker", {"kind": 9}, "Where players come back after a fall in that fight."],
 		["weapon", "Grenade launcher", "kit_marker", {"kind": 5}, "Weapon pickup."],
+		["steroid_crate", "Steroid crate", "kit_marker", {"kind": 10}, "Small green crate. One dose of mass for each player. The label faces the arrow."],
+		["augment_container", "Augment container", "kit_marker", {"kind": 11}, "The end-of-level pick. Put it past the last door, doors along the arrow. Without one it goes by the last Section out."],
 		["boss_start", "Boss", "kit_marker", {"kind": 6}, "The General appears here after the last fight."],
 		["section_in", "Section in", "kit_marker", {"kind": 7}, "Where this section joins the one before. Point the arrow out of the level."],
 		["section_out", "Section out", "kit_marker", {"kind": 8}, "Where the next section joins on. Point the arrow out of the level."],

@@ -5,6 +5,7 @@ extends LevelBuilder
 
 const DIR := "res://world/kit/levels"
 const WELD_DIST := 0.25
+const OUT_GAP := 2.2  ## middle of the augment container to the sealed end of the last tunnel
 const WELD_DOT := 0.64  ## rails bend up to ~50 degrees and stay one rail
 
 var scene_path := ""
@@ -17,7 +18,7 @@ var _breach_doors: Array[Array] = []   ## per fight: Array of BreachDoor
 var _opened := 0
 
 
-## Every saved kit level as {id, name, script, scene} entries for main.gd's level list.
+## Every saved kit level as {id, number, name, script, scene} entries for main.gd's level list.
 static func find_levels() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for f in ResourceLoader.list_directory(DIR):
@@ -34,7 +35,7 @@ static func entry(path: String) -> Dictionary:
 		for i in range(st.get_node_property_count(0)):
 			if st.get_node_property_name(0, i) == &"title":
 				name_ = str(st.get_node_property_value(0, i))
-	return {"id": path, "name": name_, "script": "res://world/kit/kit_level.gd", "scene": path}
+	return {"id": path, "number": KitSection.number_of(path), "name": name_, "script": "res://world/kit/kit_level.gd", "scene": path}
 
 
 func build() -> void:
@@ -191,6 +192,8 @@ func _fights(list: Array[KitPiece]) -> void:
 		_blast_doors.append([])
 		_breach_doors.append([])
 	var have_start := false
+	var vault_rank := -1
+	var vault_at := Transform3D.IDENTITY
 	for p in list:
 		var m := p as KitMarker
 		if m == null:
@@ -237,6 +240,21 @@ func _fights(list: Array[KitPiece]) -> void:
 				checks[n] = at
 			KitMarker.Kind.BOSS_START:
 				boss_spawn = at.origin + Vector3.UP * 0.1
+			KitMarker.Kind.STEROIDS:
+				var c := SteroidCrate.new()
+				add_child(c)
+				c.global_transform = at * Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO)
+			KitMarker.Kind.SECTION_OUT, KitMarker.Kind.AUGMENT:
+				# joined levels each have their own: the last section's wins, a placed one first
+				var placed := m.kind == KitMarker.Kind.AUGMENT
+				var rank := order.find(KitSection.of(m)) * 2 + (1 if placed else 0)
+				if rank > vault_rank:
+					vault_rank = rank
+					vault_at = at * (Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO) if placed else Transform3D(Basis(), Vector3(0, 0, OUT_GAP)))
+	if vault_rank >= 0:
+		augment_container = AugmentContainer.new()
+		nav_region.add_child(augment_container)
+		augment_container.global_transform = vault_at
 	for i in range(total):
 		var z := zones[i] as KitMarker
 		if z == null:

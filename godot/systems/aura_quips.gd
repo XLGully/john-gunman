@@ -29,7 +29,6 @@ const START: Array[String] = [
 	"Your organisation's about to undergo some radical restructuring.",
 	"I'm sending you back to the periodic table.",
 	"According to my calculations, you're screwed.",
-	"I'm about to put the die in thermodynamics.",
 ]
 const END: Array[String] = [
 	"I just disproved the theory of your survival.",
@@ -148,11 +147,16 @@ const CLIPS := {
 }
 
 
+# Also loaded by standalone SceneTree tests before autoload names are registered.
+static func _studio() -> Node:
+	return (Engine.get_main_loop() as SceneTree).root.get_node("StudioConfig")
+
+
 static func recording(line: String) -> AudioStream:
 	if not CLIPS.has(line):
 		return null
 	var path := "res://audio/voice/john_gunman/" + str(CLIPS[line])
-	return load(path) as AudioStream if ResourceLoader.exists(path) else null
+	return _studio().sound_stream(path)
 
 
 const BLAST_COOLDOWN_MS := 12000
@@ -173,6 +177,11 @@ func blast_line(cause: String, now_ms: int) -> String:
 
 
 func _choose(pool: String, lines: Array[String]) -> String:
+	var disabled: Array = _studio().get_value("voice", "disabled_lines", [])
+	if not disabled.is_empty():
+		lines = lines.filter(func(line): return line not in disabled)
+		if lines.is_empty():
+			return ""
 	var index := randi_range(0, lines.size() - 1)
 	if index == _last.get(pool, -1):
 		index = (index + 1) % lines.size()

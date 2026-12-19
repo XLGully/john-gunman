@@ -25,6 +25,23 @@ static func wall_hit(ctx: Node, pos: Vector3, normal: Vector3, bullet_dir: Vecto
 	fx.burst(FxPool.Kind.DUST, pos, normal, DUST_COLOR)
 
 
+## Enemy round into a wall: a smaller hit than a hero's, and no dust, so it never crowds his out.
+static func enemy_wall_hit(ctx: Node, pos: Vector3, normal: Vector3, bullet_dir: Vector3) -> void:
+	var fx := FxPool.of(ctx)
+	if fx == null:
+		return
+	var refl := bullet_dir.bounce(normal.normalized()).normalized() if normal.length_squared() > 0.0 else normal
+	fx.burst(FxPool.Kind.POP, pos + normal * 0.04, normal, WALL_POP, 0.25)
+	fx.burst(FxPool.Kind.SPARK, pos, normal + refl * 0.6, SPARK_COLOR, 0.7)
+
+
+## Enemy round into a hero: one small pop, nothing that could cover his view.
+static func player_hit(ctx: Node, pos: Vector3, bullet_dir: Vector3) -> void:
+	var fx := FxPool.of(ctx)
+	if fx != null:
+		fx.burst(FxPool.Kind.POP, pos - bullet_dir * 0.1, bullet_dir, FLESH_POP, 0.3)
+
+
 ## Bullet into a body: a small red-hot pop and a puff blown along the bullet (exit spray).
 static func flesh_hit(ctx: Node, pos: Vector3, bullet_dir: Vector3) -> void:
 	var fx := FxPool.of(ctx)

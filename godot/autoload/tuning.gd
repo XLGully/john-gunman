@@ -5,11 +5,14 @@ extends Node
 ## Ext layer  : res://data/tuning_ext.json  (engineering-proposed keys; merged UNDER
 ##              the contract, so the contract always wins on a clash)
 ## Mod layer  : upgrade modifiers applied at runtime by RunState / UpgradePool.
+## Tweaks     : live edits from the dev tweaks panel, written over the two files in memory.
+##              Upgrades still apply on top. Kept between sessions by Settings. They are
+##              shared by everyone in a match, so in co-op they belong to the host.
 ##
 ## Lookups use dotted paths: Tuning.get_float("aura.capacity").
 ##
 ## Modifier rules (apply_modifier):
-##   * key exists in base/ext  -> override (e.g. "witnessed.one_watching_mult": 2.0)
+##   * key exists in base/ext  -> override (e.g. "combo.timer_s": 4.0)
 ##   * key ends with "_mult"    -> multiplies, starting from 1.0 (stacks multiplicatively)
 ##   * key ends with "_add"     -> adds, starting from 0.0
 ##   * anything else            -> set (e.g. "m60.pierce": 3)
@@ -23,6 +26,8 @@ const EXTENSION_PATH := "res://data/tuning_ext.json"
 
 var loaded_ok := false
 var _base: Dictionary = {}
+var _files: Dictionary = {}   ## the two files merged, without tweaks
+var _tweaks: Dictionary = {}  ## dotted path -> value
 var _overrides: Dictionary = {}
 var _mods: Dictionary = {}
 var _warned: Dictionary = {}
@@ -39,6 +44,9 @@ func reload() -> bool:
 	loaded_ok = not contract.is_empty()
 	_base = contract.duplicate(true)
 	_merge_under(_base, ext)
+	_files = _base.duplicate(true)
+	for path: String in _tweaks:
+		_write(path, _tweaks[path])
 	_warned.clear()
 	reloaded.emit()
 	return loaded_ok
@@ -105,6 +113,82 @@ func get_mod(key: String, fallback: float) -> float:
 	if found.size() == 1 and (found[0] is float or found[0] is int):
 		return float(found[0])
 	return fallback
+
+
+# ------------------------------------------------------------------ dev tweaks
+## The numbers as the files have them. The dev tweaks panel builds its list from this.
+func get_file_values() -> Dictionary:
+	return _files
+
+
+## The value in the files, ignoring tweaks and upgrades. null when there is none.
+func get_file_value(path: String) -> Variant:
+	return _walk(_files, path)
+
+
+## Changes one number live. Array items are addressed by index: "sections.0.waves.1.henchmen".
+## Setting a value back to what the files say removes the tweak.
+func set_tweak(path: String, value: Variant) -> bool:
+	var original: Variant = _walk(_files, path)
+	if original == null or not _same_kind(original, value):
+		return false
+	if original == value:
+		_tweaks.erase(path)
+	else:
+		_tweaks[path] = value
+	_write(path, value)
+	reloaded.emit()
+	return true
+
+
+func clear_tweaks() -> void:
+	_tweaks.clear()
+	_base = _files.duplicate(true)
+	reloaded.emit()
+
+
+func get_tweaks() -> Dictionary:
+	return _tweaks.duplicate()
+
+
+## Puts saved tweaks back. Ones whose key is gone, or that now match the files, are dropped.
+func set_tweaks(saved: Dictionary) -> void:
+	_tweaks.clear()
+	_base = _files.duplicate(true)
+	for path: Variant in saved:
+		var original: Variant = _walk(_files, str(path))
+		if original != null and _same_kind(original, saved[path]) and original != saved[path]:
+			_tweaks[str(path)] = saved[path]
+			_write(str(path), saved[path])
+	reloaded.emit()
+
+
+static func _same_kind(a: Variant, b: Variant) -> bool:
+	if (a is float or a is int) and (b is float or b is int):
+		return is_finite(float(b))
+	return typeof(a) == typeof(b) and (a is bool or a is String)
+
+
+static func _walk(from: Variant, path: String) -> Variant:
+	var node: Variant = from
+	for part in path.split("."):
+		if node is Dictionary and (node as Dictionary).has(part):
+			node = (node as Dictionary)[part]
+		elif node is Array and part.is_valid_int() and int(part) >= 0 and int(part) < (node as Array).size():
+			node = (node as Array)[int(part)]
+		else:
+			return null
+	return node
+
+
+func _write(path: String, value: Variant) -> void:
+	var cut := path.rfind(".")
+	var holder: Variant = _walk(_base, path.left(cut)) if cut > 0 else _base
+	var leaf := path.substr(cut + 1)
+	if holder is Dictionary and (holder as Dictionary).has(leaf):
+		(holder as Dictionary)[leaf] = value
+	elif holder is Array and leaf.is_valid_int() and int(leaf) < (holder as Array).size():
+		(holder as Array)[int(leaf)] = value
 
 
 func apply_modifier(key: String, value: Variant) -> void:

@@ -31,6 +31,7 @@ func _ready() -> void:
 		push_error("RunState: could not load %s" % UPGRADES_PATH)
 	Tuning.reloaded.connect(reapply_upgrades)
 	Events.run_completed.connect(_on_level_finished)
+	Events.augment_container_opened.connect(_on_container_opened)
 
 
 func reset_run() -> void:
@@ -54,13 +55,25 @@ func start_fresh() -> void:
 	carried.clear()
 
 
-## Level finished: bank this level's cards, then one more pick to take into the next.
+## Level finished: bank this level's cards. One more pick for the next level waits in the
+## augment container past the final door; a level built without one offers it on the spot.
 func _on_level_finished() -> void:
 	carried = picked.duplicate()
+	if not get_tree().get_nodes_in_group(AugmentContainer.GROUP).is_empty():
+		return
 	var level := get_tree().current_scene
 	await get_tree().create_timer(LEVEL_END_OFFER_S, true, false, true).timeout
 	if run_complete and get_tree().current_scene == level:
 		offer_upgrades()
+
+
+## Upgrades are still run-wide (see the note at the top), so only the local player's visit
+## opens the cards; with per-player upgrades this becomes one offer per player.
+func _on_container_opened(player: Node) -> void:
+	if not (player as Player).is_local or has_pending_offer():
+		return
+	if offer_upgrades().is_empty():
+		Events.hud_message.emit(player, "EMPTY. You already have everything.  -  F2 for the next level", 12.0)
 
 
 ## Starts a section break: picks_per_offer picks from pick_count cards each (never a

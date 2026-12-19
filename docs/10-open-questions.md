@@ -8,7 +8,7 @@ Section 1 is the canon open list (`00-canon.md` §13). Section 2 lists gaps the 
 
 | Option | For | Against |
 |---|---|---|
-| First-person | Closest to the Battlefront/Metro references; strongest gun feel; cheapest animation | Heroes' physiques, sunglasses and handshakes are mostly unseen; Witnessed and glow readability rely on others |
+| First-person | Closest to the Battlefront/Metro references; strongest gun feel; cheapest animation | Heroes' physiques, sunglasses and handshakes are mostly unseen; glow readability relies on others |
 | Third-person over-the-shoulder | Sells the triangle silhouettes, cigar, don't-look walk-away and aura glow; easier to read the squad | Hipfire aiming with an offset camera needs care; more animation cost |
 | Hybrid (FP gunplay, TP cut-ins for style actions and aura intro) | Best of both for movie moments | Two rigs to maintain; transitions can jar |
 
@@ -17,9 +17,7 @@ Section 1 is the canon open list (`00-canon.md` §13). Section 2 lists gaps the 
 
 ### 1.2 Final title
 
-Shortlist: AMMO-RICA (front-runner), RPM, DON'T LOOK BACK, SEVERANCE PACKAGE, HENCHPOCALYPSE, MOE DEMDOWN, BULLET HELL YEAH. No "aura" in the title.
-**Recommendation:** AMMO-RICA after a trademark and store search; SEVERANCE PACKAGE as backup (fits the workplace-pun medals).
-**Unblocks:** logo, store page, menu art, folder naming.
+Decided: **John Gunman** (#70).
 
 ### 1.3 Art direction
 
@@ -69,7 +67,6 @@ Direction is Imperial-officer contempt (draft in `08-narrative-and-voice.md`).
 | A7 | Not Today vs full-spend-only | Fires only if the meter is full; consumes the whole meter | Consumes whatever is in the meter (would be a partial spend) |
 | A8 | Slow Burn "slower decay" | Proposed `style.decay_mult` 0.5 | Slower combo decay of a different kind |
 | A9 | Upgrade picks | Per player; mult cards multiply, add cards add, three unique cards | One squad pick |
-| A10 | Witnessed in 2-3 player squads | "All watching" needs 3 watchers; smaller squads cap at ×1.5 | All living teammates counts as "all" |
 | A11 | Aura panic vs captains | Henchmen in a living captain's rally radius ignore aura panic | Rally halves panic |
 | A12 | Captain "aura" drop | 150 aura pickup, ignored while the collector's aura is active | Combo timer refresh instead |
 | A13 | Running penalty on combo | Combo timer ticks at 2× while sprinting away | Lose a multiplier step |

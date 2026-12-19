@@ -2,7 +2,7 @@
 
 Follows the canon build order exactly: (1) M60 feel → (2) henchmen deaths and audio → (3) combo, style actions, aura → (4) exploding props → (5) three sections, waves, lulls, upgrade picks → (6) upgrade pools → (7) sound and signage. One milestone per step. **If M0 does not feel great, stop and fix it before anything else.**
 
-Co-op is MVP scope and several M2 systems (handshake, Witnessed, sync aura) need more than one player, so host/join scaffolding starts in M0 and grows each milestone (assumption: the build order lists features, not networking, so networking rides along).
+Co-op is MVP scope and several M2 systems (handshake, sync aura) need more than one player, so host/join scaffolding starts in M0 and grows each milestone (assumption: the build order lists features, not networking, so networking rides along).
 
 Departments: **GD** Game Design · **ENG** Engineering · **ART** Art & Rendering · **AUD** Audio · **LD** Level Design · **WRI** Writing & Voice · **PQA** Production & QA.
 
@@ -50,8 +50,8 @@ Departments: **GD** Game Design · **ENG** Engineering · **ART** Art & Renderin
 
 | Dept | Tasks |
 |---|---|
-| GD | Validate pacing: kills to fill (87 / 67 / 57); target 2-4 activations per run; tune style values |
-| ENG | Combo state machine (timer 3.0, thresholds/multipliers, reset on lapse/downed); style mult (spikes, falloff 0.5 over 20 s, decay 0.05/s, cap 4.0); one-liner window, cigar/joint, handshake pairing, don't-look detector; aura CHARGING/READY/ACTIVATING/ACTIVE/ENDING; built-in kill extension 0.3 s to 25 s; sync groups (1.0 s, ×1.25/×1.25); Witnessed raycasts; running and cowering drains; downed/revive; medals ladder |
+| GD | Validate pacing: kills to fill (about 40); target 2-4 activations per run; tune style values |
+| ENG | Combo state machine (timer 3.0, thresholds/multipliers, reset on lapse/downed); style mult (spikes, falloff 0.5 over 20 s, decay 0.05/s, cap 4.0); one-liner window, cigar/joint, handshake pairing, don't-look detector; aura CHARGING/READY/ACTIVATING/ACTIVE/ENDING; built-in kill extension 0.3 s to 25 s; sync groups (1.0 s, ×1.25/×1.25); running and cowering drains; downed/revive; medals ladder |
 | ART | Aura glow shader (grows with charge); sunglasses slide; low hero camera; end shockwave VFX; style-action placeholder animations |
 | AUD | Aura guitar switch and end sting; style-action signature sounds; UI ticks |
 | LD | Lull-heavy test room for style actions |
@@ -60,7 +60,7 @@ Departments: **GD** Game Design · **ENG** Engineering · **ART** Art & Renderin
 
 **Acceptance:** a 100-kill chain fills one meter; activation only at READY, no partial spend; every kill during aura adds 0.3 s up to 25 s; two players activating within 1 s get a synced aura; downed resets combo but keeps the meter; style repeats show SEEN IT and halve.
 
-**Risks:** global slow-mo feels bad for the other three players (fallback: slow-mo only on the activator's camera presentation); Witnessed raycasts cost (4 Hz tick, cache).
+**Risks:** global slow-mo feels bad for the other three players (fallback: slow-mo only on the activator's camera presentation).
 
 ## M3: Exploding props
 
@@ -100,7 +100,7 @@ Departments: **GD** Game Design · **ENG** Engineering · **ART** Art & Renderin
 
 ## M5: Upgrade pools
 
-**Goal:** all 16 cards work and stack per the rules.
+**Goal:** all cards work and stack per the rules.
 
 | Dept | Tasks |
 |---|---|

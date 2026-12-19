@@ -28,6 +28,7 @@ const HIT_BURN := 64
 const HIT_TIP := 128
 const HIT_FALL := 256
 const HIT_HEAD := 512
+const HIT_MELEE := 1024
 
 
 ## Kill cause string used by Events.enemy_killed.
@@ -46,4 +47,6 @@ static func cause_from_flags(flags: int) -> String:
 		return "burn"
 	if (flags & HIT_HEAD) != 0:
 		return "headshot"
+	if (flags & HIT_MELEE) != 0:
+		return "melee"
 	return "bullet"

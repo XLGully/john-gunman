@@ -1,0 +1,45 @@
+{
+  "hud": {
+    "health": true,
+    "steroids": true,
+    "combo": true,
+    "aura": true,
+    "medals": true,
+    "medal_text": true,
+    "ammo": true,
+    "crosshair": true,
+    "reload": true,
+    "hostiles": true,
+    "controls": true,
+    "downed": true,
+    "wave": true,
+    "announcements": true,
+    "style": true,
+    "headshot": true,
+    "landing": true,
+    "messages": true,
+    "aura_tint": true,
+    "augment_art": true,
+    "augment_details": true,
+    "medal_seconds": 2,
+    "medal_position": "left"
+  },
+  "voice": {
+    "source": "auto",
+    "story": true,
+    "aura_start": true,
+    "aura_end": true,
+    "explosion": true,
+    "medals": true,
+    "reload": false,
+    "subtitles": true,
+    "disabled_lines": []
+  },
+  "mix": {
+    "voice_db": 0,
+    "sfx_db": 0,
+    "duck_db": -12
+  },
+  "controller": {"layout": "standard", "speed": 180, "deadzone": 0.18, "invert": false},
+  "sounds": {}
+}

@@ -52,6 +52,34 @@ static func gunshot(variant: int = 0) -> AudioStreamWAV:
 	return _cache[key]
 
 
+## Henchman's rifle: a short dry "tak" with next to no low end, so it sits beside the
+## M60's thump instead of on top of it.
+static func enemy_gunshot(variant: int = 0) -> AudioStreamWAV:
+	var v := posmod(variant, GUNSHOT_VARIANTS)
+	var key := "enemy_gunshot_%d" % v
+	if not _cache.has(key):
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 900 + v * 23
+		var n := int(RATE * 0.16)
+		var samples := PackedFloat32Array()
+		samples.resize(n)
+		var lp := 0.0
+		var lp_slow := 0.0
+		var phase := 0.0
+		var knock_hz := rng.randf_range(330.0, 400.0)
+		for i in range(n):
+			var t := float(i) / RATE
+			lp = lerpf(lp, rng.randf_range(-1.0, 1.0), 0.5)
+			lp_slow = lerpf(lp_slow, lp, 0.08)
+			var snap := (lp - lp_slow) * exp(-t * 48.0)  # band of noise, lows taken out
+			phase += lerpf(knock_hz, 190.0, minf(t * 20.0, 1.0)) / RATE
+			var knock := sin(TAU * phase) * exp(-t * 42.0)
+			var tail := (lp - lp_slow) * exp(-t * 18.0) * 0.18
+			samples[i] = tanh((snap * 1.5 + knock * 0.6 + tail) * minf(t * 2000.0, 1.0) * 1.3) * 0.85 * minf(float(n - i) / 200.0, 1.0)
+		_cache[key] = _to_wav(samples)
+	return _cache[key]
+
+
 ## Quiet body-drop "thup" for the common death (no scream).
 static func death_thud(variant: int) -> AudioStreamWAV:
 	var v := posmod(variant, THUD_VARIANTS)
@@ -72,7 +100,7 @@ static func death_thud(variant: int) -> AudioStreamWAV:
 			var env := exp(-t * 28.0) * minf(t * 400.0, 1.0)
 			samples[i] = tanh((sin(TAU * phase) * 0.9 + lp * 0.8) * env * 1.4)
 		_cache[key] = _to_wav(samples)
-	return _cache[key]
+	return _studio_wav(key)
 
 
 ## Classic movie ricochet "pee-yowww": a sharp metallic tick, then a bright whine
@@ -113,7 +141,7 @@ static func ricochet(variant: int) -> AudioStreamWAV:
 			var tick := hp * exp(-t * 900.0) * 0.9
 			samples[i] = tanh((whine * whine_env + tick) * 1.2) * 0.9
 		_cache[key] = _to_wav(samples)
-	return _cache[key]
+	return _studio_wav(key)
 
 
 ## Headshot: a helmet "dink" (two detuned bells) over a short pop.
@@ -130,7 +158,7 @@ static func headshot() -> AudioStreamWAV:
 			var pop := rng.randf_range(-1.0, 1.0) * exp(-t * 90.0)
 			samples[i] = tanh((bell * exp(-t * 16.0) + pop) * 1.1) * 0.8
 		_cache["headshot"] = _to_wav(samples)
-	return _cache["headshot"]
+	return _studio_wav("headshot")
 
 
 ## Belt swap: "start" = cover up and old belt out, "good" / "done" = belt in and cover
@@ -158,7 +186,71 @@ static func belt(beat: String) -> AudioStreamWAV:
 				v += (sin(TAU * 1760.0 * t) + sin(TAU * 2637.0 * t) * 0.6) * exp(-t * 9.0) * 0.35
 			samples[i] = tanh(v * 1.2) * 0.8
 		_cache[key] = _to_wav(samples)
-	return _cache[key]
+	return _studio_wav(key)
+
+
+## Placeholder punch: "swing" = a rush of air, "hit" = a deep smack. Real ones go in audio/melee.
+static func melee(beat: String) -> AudioStreamWAV:
+	var key := "melee_" + beat
+	if not _cache.has(key):
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 77
+		var n := int(RATE * 0.28)
+		var samples := PackedFloat32Array()
+		samples.resize(n)
+		var lp := 0.0
+		for i in range(n):
+			var t := float(i) / RATE
+			var k := float(i) / float(n)
+			if beat == "hit":
+				lp = lerpf(lp, rng.randf_range(-1.0, 1.0), 0.35)
+				samples[i] = tanh((sin(TAU * (120.0 - 170.0 * t) * t) * 1.2 * exp(-t * 14.0) + lp * 1.6 * exp(-t * 40.0)) * 1.6) * 0.9 * (1.0 - k)
+			else:
+				lp = lerpf(lp, rng.randf_range(-1.0, 1.0), 0.06 + 0.16 * sin(k * PI))
+				samples[i] = lp * sin(k * PI) * 1.1
+		_cache[key] = _to_wav(samples)
+	return _studio_wav(key)
+
+
+## Augment card screen. "open" shutter slam, "deal" card thump, "flip", "hover", "reroll", and
+## one pick per suit: "gold" bells, "camo" bolt and shot, "red" rising rush, "blue" arcade run.
+static func card(kind: String) -> AudioStreamWAV:
+	var key := "card_" + kind
+	if not _cache.has(key):
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 900 + kind.hash() % 1000
+		# [start, pitch, pitch at the end, decay, loudness, noise loudness] of each layer
+		var layers: Array = {
+			"open": [[0.0, 150.0, 45.0, 9.0, 0.9, 0.5], [0.16, 90.0, 40.0, 12.0, 0.9, 0.7]],
+			"deal": [[0.0, 210.0, 60.0, 26.0, 0.9, 0.6]],
+			"flip": [[0.0, 500.0, 1300.0, 34.0, 0.25, 0.5]],
+			"hover": [[0.0, 1250.0, 1500.0, 60.0, 0.4, 0.1]],
+			"reroll": [[0.0, 420.0, 900.0, 24.0, 0.3, 0.3], [0.07, 520.0, 1100.0, 24.0, 0.3, 0.3], [0.14, 640.0, 1400.0, 20.0, 0.35, 0.3]],
+			"gold": [[0.0, 120.0, 45.0, 10.0, 0.9, 0.3], [0.0, 1046.5, 1046.5, 5.0, 0.4, 0.0], [0.05, 1318.5, 1318.5, 5.0, 0.35, 0.0], [0.10, 1568.0, 1568.0, 4.0, 0.4, 0.0]],
+			"camo": [[0.0, 820.0, 700.0, 40.0, 0.5, 0.5], [0.08, 480.0, 400.0, 34.0, 0.6, 0.5], [0.17, 140.0, 42.0, 9.0, 1.1, 1.0]],
+			"red": [[0.0, 180.0, 900.0, 7.0, 0.45, 0.5], [0.16, 130.0, 42.0, 9.0, 1.1, 0.6]],
+			"blue": [[0.0, 110.0, 45.0, 11.0, 0.8, 0.2], [0.0, 659.3, 659.3, 14.0, 0.4, 0.0], [0.06, 880.0, 880.0, 14.0, 0.4, 0.0], [0.12, 1108.7, 1108.7, 12.0, 0.4, 0.0], [0.18, 1760.0, 1760.0, 7.0, 0.45, 0.0]],
+		}.get(kind, [])
+		var n := int(RATE * (0.12 if kind in ["hover", "flip"] else 0.7))
+		var samples := PackedFloat32Array()
+		samples.resize(n)
+		var phases := PackedFloat32Array()
+		phases.resize(layers.size())
+		var lp := 0.0
+		for i in range(n):
+			var t := float(i) / RATE
+			lp = lerpf(lp, rng.randf_range(-1.0, 1.0), 0.3)
+			var v := 0.0
+			for l in range(layers.size()):
+				var a: Array = layers[l]
+				var dt := t - float(a[0])
+				if dt < 0.0:
+					continue
+				phases[l] += lerpf(float(a[1]), float(a[2]), minf(dt * 8.0, 1.0)) / RATE
+				v += (sin(TAU * phases[l]) * float(a[4]) + lp * float(a[5]) * exp(-dt * 12.0)) * exp(-dt * float(a[3])) * minf(dt * 900.0, 1.0)
+			samples[i] = tanh(v * 1.3) * 0.8 * minf(float(n - i) / 400.0, 1.0)
+		_cache[key] = _to_wav(samples)
+	return _studio_wav(key)
 
 
 ## Bullet-into-body "thwap" (short, mid-heavy).
@@ -176,7 +268,7 @@ static func flesh_hit() -> AudioStreamWAV:
 			var env := exp(-t * 55.0)
 			samples[i] = tanh((lp * 1.2 + sin(TAU * 210.0 * t) * 0.6) * env * 1.5)
 		_cache["flesh"] = _to_wav(samples)
-	return _cache["flesh"]
+	return _studio_wav("flesh")
 
 
 static func boom() -> AudioStreamWAV:
@@ -194,7 +286,7 @@ static func boom() -> AudioStreamWAV:
 			var rumble := sin(TAU * (55.0 - 20.0 * t) * t)
 			samples[i] = clampf((lp * 3.0 + rumble * 0.5) * env, -1.0, 1.0)
 		_cache["boom"] = _to_wav(samples)
-	return _cache["boom"]
+	return _studio_wav("boom")
 
 
 ## Drops the generated streams (called when the main scene exits, so nothing is
@@ -236,3 +328,13 @@ static func _to_wav(samples: PackedFloat32Array) -> AudioStreamWAV:
 	wav.stereo = false
 	wav.data = bytes
 	return wav
+
+static func _studio_wav(key: String) -> AudioStreamWAV:
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree != null:
+		var studio := tree.root.get_node_or_null("StudioConfig")
+		if studio != null:
+			var wav := studio.sound_stream("sfx/" + key) as AudioStreamWAV
+			if wav != null:
+				return wav
+	return _cache[key]

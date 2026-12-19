@@ -2,7 +2,7 @@
 
 **NOT CANON.** Everything here was proposed and parked. Do not build, reference as live design, or put in MVP unless the director reopens it. When he does, move it into `00-canon.md` and log the change in `01-decisions-log.md`.
 
-Not to be confused with **post-MVP canon** (planned, just later): minigun, M249, MG3, quad rocket launcher, akimbo auto-shotguns, explosive-tipped bow, charge laser, full medal list, full voice library, melee. Those are in `02-gdd.md`.
+Not to be confused with **post-MVP canon** (planned, just later): minigun, M249, MG3, quad rocket launcher, akimbo auto-shotguns, explosive-tipped bow, charge laser, full medal list, full voice library. Those are in `02-gdd.md`.
 
 Also not to be confused with **removed ideas**, which are dead, not parked (see `01-decisions-log.md` and the hard rules in `CLAUDE.md`).
 

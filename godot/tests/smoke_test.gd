@@ -64,13 +64,13 @@ func _run() -> void:
 	print("[tuning]")
 	check(T.get("loaded_ok"), "tuning.json loaded")
 	check(near(T.get_float("aura.capacity"), 1500.0), "aura.capacity == 1500 (from contract)")
-	check(near(T.get_float("m60.fire_rate_rpm"), 480.0), "m60.fire_rate_rpm == 480 (turned down to leave room for cards)")
+	check(near(T.get_float("m60.fire_rate_rpm"), 250.0), "m60.fire_rate_rpm == 250 (base, before the wind-up)")
 	check(T.has_value("style.handshake_range_m"), "tuning_ext.json merged under contract")
 	check(not T.has_value("does.not_exist"), "unknown keys report missing")
 
 	print("[input map]")
 	var actions := ["move_forward", "move_back", "move_left", "move_right", "sprint", "roll", "fire", "aura",
-		"style_quip", "reload", "style_handshake", "swap_weapon", "toggle_camera", "toggle_help",
+		"style_quip", "reload", "melee", "style_handshake", "swap_weapon", "toggle_camera", "toggle_help",
 		"release_mouse", "restart_run", "reload_tuning", "debug_clear_wave"]
 	var missing: Array[String] = []
 	for act: String in actions:
@@ -83,6 +83,21 @@ func _run() -> void:
 	check(not aura_ev.is_empty() and aura_ev[0] is InputEventKey and (aura_ev[0] as InputEventKey).physical_keycode == KEY_Q, "aura is Q")
 	var cam_ev := InputMap.action_get_events("toggle_camera")
 	check(not cam_ev.is_empty() and (cam_ev[0] as InputEventKey).physical_keycode == KEY_V, "camera toggle is V")
+
+	var melee_ev := InputMap.action_get_events("melee")
+	var melee_keys: Array = melee_ev.filter(func(e: InputEvent) -> bool: return e is InputEventKey).map(func(e: InputEvent) -> int: return (e as InputEventKey).physical_keycode)
+	check(melee_keys == [KEY_F, KEY_3], "melee is F, and 3 (the Counter-Strike knife key)")
+	check(melee_ev.any(func(e: InputEvent) -> bool: return e is InputEventJoypadButton and e.button_index == JOY_BUTTON_LEFT_SHOULDER), "left bumper triggers melee")
+	var keys := {}
+	var clashes: Array[String] = []
+	for act: String in actions:
+		for ev: InputEvent in InputMap.action_get_events(act):
+			var k := ev as InputEventKey
+			if k != null and keys.has(k.physical_keycode):
+				clashes.append("%s / %s" % [act, keys[k.physical_keycode]])
+			elif k != null:
+				keys[k.physical_keycode] = act
+	check(clashes.is_empty(), "no two actions share a key %s" % str(clashes))
 
 	var every: int = T.get_int("combo.medal_every_kills")
 	var step: float = T.get_float("combo.medal_mult_step")
@@ -104,6 +119,10 @@ func _run() -> void:
 			print("    mismatch at kill %d: mult %s expected %s, score %s" % [k, c.mult(), expected, score])
 	check(ladder_ok, "mult = 1 + floor(streak/%d) x %.0f, capped x%.0f; score = 10 x mult" % [every, step, max_mult])
 	var names: Dictionary = T.get_value("medals.named_streaks", {})
+	var top_name := 0
+	for key: String in names:
+		top_name = maxi(top_name, int(key))
+	check(top_name == 50 and names.get("50") == "EXTINCTION LEVEL EVENT" and names.get("30") == "LAST ACTION HERO", "Last Action Hero at 30 and Extinction Level Event at 50")
 	var expected_count := floori(float(top_kill) / every)
 	for key: String in names:
 		if int(key) > 0 and int(key) <= top_kill and int(key) % every != 0:
@@ -249,6 +268,13 @@ func _run() -> void:
 	print("[upgrades -> Tuning modifiers]")
 	RS.reset_run()
 	var pool = RS.get("pool")
+	var icons: GDScript = load("res://ui/augment_icons.gd")
+	var suits: Dictionary = (load("res://ui/augment_card.gd") as GDScript).get_script_constant_map()["SUIT_OF"]
+	var bare: Array = []
+	for entry in pool.get("cards"):
+		if not icons.call("has", str(entry["id"])) or icons.call("texture", str(entry["id"])) == null or not suits.has(entry.get("pool")):
+			bare.append(entry["id"])
+	check(bare.is_empty(), "every card has a pictogram and a colour %s" % str(bare))
 	var offer: Array = RS.offer_upgrades()
 	var ids := {}
 	for card in offer:
@@ -289,16 +315,16 @@ func _run() -> void:
 	_mass_scale(T)
 	_belt_ranks(T, RS)
 	_carry_over(T, RS)
+	_fall_damage(T)
 	_flow_bonus(T)
 	RS.reset_run()
 	var ua = _new_node("res://systems/aura.gd")
 	var uc = _new_node("res://systems/combo.gd")
-	for id in ["deep_reserves", "directors_cut", "witness_protection", "heavy_barrel", "slow_burn", "showman", "overflow", "fast_charge"]:
+	for id in ["deep_reserves", "directors_cut", "heavy_barrel", "slow_burn", "showman", "overflow", "fast_charge"]:
 		pool.apply_card(pool.find(id))
 	check(near(ua.capacity(), capacity * 1.4), "Deep Reserves: capacity %.0f" % ua.capacity())
 	check(near(ua.max_meter(), capacity * 1.4 * 1.5), "Overflow: meter overfills to 150%")
 	check(near(ua.duration_cap(), cap_d + 8.0) and near(ua.per_kill_extend(), ext + 0.2), "Director's Cut: cap %.1f, +%.2fs per kill" % [ua.duration_cap(), ua.per_kill_extend()])
-	check(near(T.get_float("witnessed.one_watching_mult"), 2.0) and near(T.get_float("witnessed.all_watching_mult"), 2.5), "Witness Protection overrides witnessed mults")
 	check(near(T.get_mod("m60.fire_rate_mult", 1.0), 1.2), "Heavy Barrel: fire_rate_mult 1.2")
 	check(near(uc.timer_max(), timer_s + 1.0), "Slow Burn: combo timer %.1fs" % uc.timer_max())
 	check(near(uc.window_s(), window + 1.0), "Slow Burn: style window %.1fs" % uc.window_s())
@@ -311,11 +337,13 @@ func _run() -> void:
 	ua.try_activate()
 	check(near(ua.power, 1.4 * 1.5), "blowout power scales with spent meter (%.2f)" % ua.power)
 	ua.force_end()
+	T.apply_modifier("combo.timer_s", timer_s + 5.0)
+	check(near(T.get_float("combo.timer_s"), timer_s + 5.0), "a modifier on an existing key overrides it")
 	RS.reset_run()
-	check(near(ua.capacity(), capacity) and near(T.get_float("witnessed.one_watching_mult"), 1.5), "reset_run clears every modifier")
+	check(near(ua.capacity(), capacity) and near(T.get_float("combo.timer_s"), timer_s), "reset_run clears every modifier")
 	check(near(T.get_float("aura.capacity"), capacity), "base contract value never mutated")
 
-	print("[m60 pierce + no bullet sponges]")
+	print("[m60 pierce + damage]")
 	var M: GDScript = load("res://weapons/m60.gd")
 	var dmg: float = T.get_float("m60.damage")
 	var fo: float = T.get_float("m60.pierce_damage_falloff")
@@ -327,8 +355,7 @@ func _run() -> void:
 	check(near(M.pierce_damage(dmg, 0, fo), dmg), "first body takes full damage")
 	check(near(M.pierce_damage(dmg, 1, fo), dmg * (1.0 - fo)) and near(M.pierce_damage(dmg, 2, fo), dmg * (1.0 - fo) * (1.0 - fo)), "falloff %.2f compounds per body pierced" % fo)
 	check(near(M.pierce_damage(dmg, 3, 1.5), 0.0) and near(M.pierce_damage(dmg, -1, fo), dmg), "pierce damage clamps (never negative, never boosted)")
-	check(dmg >= hp, "one bullet kills a henchman (%.0f dmg vs %.0f hp)" % [dmg, hp])
-	check(M.pierce_damage(dmg, 1, fo) >= hp, "the second body in line still dies to one bullet (%.1f)" % M.pierce_damage(dmg, 1, fo))
+	check(near(dmg, 5.0), "base damage 5: %d rounds for a henchman, %d to the head" % [ceili(hp / dmg), ceili(hp / dmg / T.get_float("headshot.damage_mult"))])
 	var sc_chance: float = T.get_float("henchman.yeet_chance")
 	check(sc_chance > 0.0 and sc_chance <= 0.2, "screaming yeets are rare (henchman.yeet_chance %.3f)" % sc_chance)
 
@@ -406,6 +433,16 @@ func _belt_ranks(T, RS) -> void:
 	check(sizes == [80, 150, 220, 300], "belt 80, Extended Mag ranks %s" % str(sizes))
 	T.clear_modifiers()
 	g.free()
+
+
+func _fall_damage(T) -> void:
+	print("[fall damage]")
+	var L = load("res://systems/landing.gd")
+	var g: float = T.get_float("movement.gravity_mps2") * T.get_float("movement.fall_gravity_mult")
+	check(near(L.damage_share(sqrt(2.0 * g * 3.0)), 0.0), "a 3 m drop is free")
+	var ten: float = L.damage_share(sqrt(2.0 * g * 10.0))
+	check(ten > 0.3 and ten < 0.7, "a 10 m drop costs %d%%" % roundi(ten * 100.0))
+	check(near(L.damage_share(99.0), 1.0), "a huge drop costs the whole bar")
 
 
 func _carry_over(T, RS) -> void:

@@ -47,6 +47,8 @@ var _move_k := 0.0
 var _run_k := 0.0
 var _strafe := 0.0
 var _recoil := 0.0
+var _rounds_fired := 0
+var _mag_swap := 0.0
 var _flash := 0.0
 var _glow := 0.0
 var _kick := Vector3.ZERO
@@ -193,6 +195,16 @@ func drive(delta: float, velocity: Vector3, aim_point: Vector3, has_aim: bool, s
 	if _flash > 0.0:
 		_flash = maxf(_flash - delta * FLASH_DECAY, 0.0)
 		_set_param("flash", _flash)
+	if _mag_swap > 0.0:
+		_mag_swap = maxf(0.0, _mag_swap - delta / 0.46)
+		var k := 1.0 - _mag_swap
+		var tuck := smoothstep(0.08, 0.36, k) - smoothstep(0.72, 1.0, k)
+		var reach := smoothstep(0.38, 0.62, k) - smoothstep(0.74, 1.0, k)
+		_apply_hold_style()
+		rig.hold_drop += tuck * 0.46
+		rig.hold_reach -= tuck * 0.34
+		rig.support_w = reach + (1.0 - tuck if weapon == "ak" else 0.0)
+		rig.support_local = Vector3(0.0, -0.01, -0.12).lerp(Vector3(0.0, -0.09 if weapon == "pistol" else -0.17, 0.0 if weapon == "pistol" else -0.09), reach)
 	rig.aim_global = aim_point
 	rig.has_aim = has_aim
 	if weapon != "":
@@ -220,6 +232,10 @@ func _update_lod() -> void:
 
 
 func on_shot() -> void:
+	# Enemies have no ammo simulation. Fit a cosmetic swap between shots.
+	_rounds_fired += 1
+	if _rounds_fired % (7 if weapon == "pistol" else 30) == 0:
+		_mag_swap = 1.0
 	_recoil = minf(_recoil + 1.0, 1.6)
 
 

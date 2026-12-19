@@ -1,4 +1,4 @@
-# Minigun game (working title undecided)
+# John Gunman
 
 4-player co-op PvE horde shooter in Godot 4. A squad of sincere 80s action heroes hip-fires an M60 down CERN's LHC tunnels at comical human henchmen, chaining kills into combos that charge a personal aura meter, spent as one full-power cinematic blowout. Straight-faced absurd.
 

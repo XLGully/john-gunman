@@ -106,7 +106,18 @@ func list_saved() -> void:
 	for f in ResourceLoader.list_directory("res://world/kit/levels"):
 		if f.get_extension() == "tscn":
 			var path := "res://world/kit/levels/" + f
-			_button(_saved, f.get_basename().capitalize(), func() -> void: plugin.call("add_piece", path, 1, -1), "Add this whole level to the one you are editing.")
+			_button(_saved, KitSection.label(KitSection.number_of(f), _title_of(path)), func() -> void: plugin.call("add_piece", path, 1, -1), "Add this whole level to the one you are editing.")
+
+
+## The level's own title, read without opening the level.
+func _title_of(path: String) -> String:
+	var ps := load(path) as PackedScene
+	var st := ps.get_state() if ps != null else null
+	if st != null and st.get_node_count() > 0:
+		for i in range(st.get_node_property_count(0)):
+			if st.get_node_property_name(0, i) == &"title":
+				return str(st.get_node_property_value(0, i))
+	return path.get_file().get_basename().capitalize()
 
 
 func _piece_button(r: Array) -> Button:

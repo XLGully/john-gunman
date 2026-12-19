@@ -408,7 +408,8 @@ func _shoot() -> void:
 		var mz := model.muzzle_position()
 		if mz.distance_to(global_position + Vector3.UP * 1.2) < 1.5:
 			from = mz
-	var aim := _target.get_chest_position()
+	# bullets take time to arrive, so he leads a moving target; change direction to dodge
+	var aim := EnemyFire.lead(from, _target.get_chest_position(), _target.velocity)
 	var accuracy := _stat("accuracy")
 	if _rallied:
 		accuracy *= Tuning.get_float("captain.rally_accuracy_mult")
@@ -419,15 +420,8 @@ func _shoot() -> void:
 		# make sure a "miss" really misses the chest
 		if dir.angle_to((aim - from).normalized()) < deg_to_rad(1.5):
 			dir = dir.rotated(Vector3.UP, deg_to_rad(3.0))
-	var end := from + dir * _stat("shoot_range_m")
-	var q := PhysicsRayQueryParameters3D.create(from, end, GameConst.MASK_ENEMY_SHOT, [get_rid()])
-	var r := get_world_3d().direct_space_state.intersect_ray(q)
-	if not r.is_empty():
-		end = r["position"]
-		var victim := r["collider"] as Player
-		if victim != null:
-			victim.take_damage(_stat("damage"), self)
-	Tracer.spawn(self, from, end, Color(1.0, 0.3, 0.2), 0.025, 0.06)
+	EnemyFire.of(self).fire(self, global_position + Vector3.UP * 1.2, from, dir, _stat("shoot_range_m"),
+		_stat("damage"), is_captain, Tuning.get_float("enemy_fire.gun_volume_db"))
 
 
 func falter(seconds: float) -> void:
@@ -658,7 +652,7 @@ func _tick_riddled(delta: float) -> void:
 		_riddled_fire_t -= delta
 		if _riddled_fire_t <= 0.0 and model.muzzle != null and _riddled_t < riddle_s * 0.7:
 			_riddled_fire_t = Tuning.get_float("ragdoll.death_fire_interval_s")
-			Ragdoll.fire_wild(self, self, model.muzzle)
+			Ragdoll.fire_wild(self, model.muzzle, is_captain)
 	else:  # ---- last hit: hang for a beat, then topple stiff as a plank
 		_riddled_rock = Vector2.ZERO
 		var fall := (_riddled_t - riddle_s - Tuning.get_float("ragdoll.riddled_hang_s")) / Tuning.get_float("ragdoll.riddled_fall_s")
@@ -768,7 +762,7 @@ static func _pick_death_stream() -> AudioStream:
 					continue
 				seen[f] = true
 				if f.get_extension().to_lower() in ["ogg", "wav", "mp3"]:
-					var s := load(DEATH_SCREAM_LIBRARY_DIR.path_join(f)) as AudioStream
+					var s: AudioStream = StudioConfig.sound_stream(DEATH_SCREAM_LIBRARY_DIR.path_join(f))
 					if s != null:
 						_scream_streams.append(s)
 	if not _scream_streams.is_empty():

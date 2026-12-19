@@ -20,6 +20,8 @@ var player_spawn_yaw := 0.0
 var dummy_spawn := Vector3(1.5, 0.0, -2.0)
 var final_door: Node3D
 var reveal_label: Label3D
+## The strongbox past the final door with the pick for the next level.
+var augment_container: AugmentContainer
 ## Navmesh bake bounds. Subclass levels set this to cover their own footprint.
 var nav_bake_aabb := AABB(Vector3(-22, -2, -175), Vector3(44, 16, 180))
 ## HUD line shown when the level starts.
@@ -180,7 +182,9 @@ func _build_cavern(title: String) -> void:
 	_box(geo, Vector3(0, 16.5, -148), Vector3(42, 1, 48), _m_ceiling)
 	_box(geo, Vector3(-20.5, 8, -148), Vector3(1, 16, 48), _m_wall)
 	_box(geo, Vector3(20.5, 8, -148), Vector3(1, 16, 48), _m_wall)
-	_box(geo, Vector3(0, 8, -172.5), Vector3(42, 16, 1), _m_wall)
+	for x: float in [-13.75, 13.75]:  # the gap is the final door, with the augment vault behind it
+		_box(geo, Vector3(x, 8, -172.5), Vector3(14.5, 16, 1), _m_wall)
+	_box(geo, Vector3(0, 12.25, -172.5), Vector3(13, 7.5, 1), _m_wall)
 	# catwalks: two tiers, henchmen stacked on them
 	_box(geo, Vector3(-17, 4.75, -148), Vector3(6, 0.5, 40), _m_trim)
 	_box(geo, Vector3(17, 4.75, -148), Vector3(6, 0.5, 40), _m_trim)
@@ -228,9 +232,9 @@ func _build_cavern(title: String) -> void:
 	reveal_label.pixel_size = 0.008
 	reveal_label.outline_size = 10
 	reveal_label.modulate = Color(0.4, 1.0, 0.45)
-	reveal_label.position = Vector3(0, 4, -171.9)
 	reveal_label.visible = false
 	add_child(reveal_label)
+	_vault(Vector3(0, 0, -172), Vector3(12, 8, 10), Vector3(12, 8, 0.6))
 	sections.append({
 		"name": title,
 		"trigger": _trigger(Vector3(0, 2, -127), Vector3(40, 4, 2)),
@@ -240,6 +244,52 @@ func _build_cavern(title: String) -> void:
 		"exit_door": null,
 		"checkpoint": Vector3(0, 0.1, -116),
 	})
+
+
+# =========================================================== augment vault
+## Black-and-gold room behind the final door, with the augment container at the far end.
+## `front` is the middle of the doorway on the floor, the room runs along -Z, `size` is inside
+## (w, h, d). The level leaves a hole for it and calls this once final_door and reveal_label
+## exist; the door slab itself only becomes solid here.
+func _vault(front: Vector3, size: Vector3, slab: Vector3, with_floor: bool = true) -> void:
+	var black := _mat(Color(0.035, 0.035, 0.045))
+	black.roughness = 0.3
+	var gold := _mat(Color(0.85, 0.6, 0.22))
+	gold.metallic = 0.5
+	gold.roughness = 0.35
+	var mid := front + Vector3(0, 0, -size.z * 0.5)
+	if with_floor:
+		_box(nav_region, mid + Vector3.DOWN * 0.5, Vector3(size.x + 1.0, 1, size.z + 1.0), black)
+	else:
+		_deco_box(mid + Vector3.UP * 0.01, Vector3(size.x, 0.02, size.z), black)
+	_box(nav_region, mid + Vector3.UP * (size.y + 0.25), Vector3(size.x + 1.0, 0.5, size.z), black)
+	_box(nav_region, mid + Vector3(0, size.y * 0.5, -size.z * 0.5 - 0.25), Vector3(size.x + 1.0, size.y, 0.5), black)
+	for s: float in [-1.0, 1.0]:
+		_box(nav_region, mid + Vector3(s * (size.x * 0.5 + 0.25), size.y * 0.5, 0), Vector3(0.5, size.y, size.z), black)
+		_deco_box(mid + Vector3(s * (size.x * 0.5 - 0.02), 0.5, 0), Vector3(0.06, 0.08, size.z), gold)
+		_deco_box(mid + Vector3(s * (size.x * 0.5 - 0.02), size.y - 0.3, 0), Vector3(0.06, 0.08, size.z), _m_strip)
+		var z := 1.0
+		while z < size.z:
+			_deco_box(front + Vector3(s * (size.x * 0.5 - 0.04), size.y * 0.5, -z), Vector3(0.1, size.y, 0.12), gold)
+			z += 2.0
+	_light(mid + Vector3.UP * (size.y - 0.8), Color(1.0, 0.88, 0.68), 1.4, maxf(size.x, size.z) + 2.0)
+	augment_container = AugmentContainer.new()
+	nav_region.add_child(augment_container)
+	augment_container.position = front + Vector3(0, 0, 2.2 - size.z)
+	if reveal_label != null:
+		reveal_label.pixel_size *= 0.6
+		# over the container's front edge, so its roof never hides the text
+		reveal_label.position = front + Vector3(0, (3.3 + size.y) * 0.5, 3.5 - size.z)
+	var body := StaticBody3D.new()
+	body.collision_layer = GameConst.LAYER_DOORS
+	body.collision_mask = 0
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = slab
+	cs.shape = bs
+	body.add_child(cs)
+	final_door.add_child(body)
+	nav_bake_aabb = nav_bake_aabb.merge(AABB(front + Vector3(-size.x * 0.5, -1, -size.z), size + Vector3(0, 1, 0)))
 
 
 # =========================================================== doors / reveal
@@ -259,7 +309,7 @@ func reveal() -> void:
 		tw.tween_property(final_door, "position:y", final_door.position.y + 9.0, 3.0).set_trans(Tween.TRANS_SINE)
 	if reveal_label != null:
 		reveal_label.visible = true
-	_light(Vector3(0, 4, -170), Color(0.3, 1.0, 0.4), 3.0, 14.0)
+	_light(Vector3(0, 4, -170), Color(1.0, 0.8, 0.45), 2.0, 14.0)
 
 
 # =========================================================== navmesh

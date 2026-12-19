@@ -23,6 +23,7 @@ var _vantage := 0
 var _vantage_t := 0.0
 var _nudge_until := 0.0
 var _done := false
+var _took_augment := false  ## walked to the container past the final door and picked
 var _shots := false
 var _shot_names: Dictionary = {}
 var _spawn_seen: Dictionary = {}
@@ -69,9 +70,10 @@ func _physics_process(delta: float) -> void:
 	_t += delta
 	_p.health = Tuning.get_float("player.health")  # never downed, but still takes the hits
 	if RunState.has_pending_offer():
+		_took_augment = RunState.run_complete
 		RunState.pick_upgrade(str(RunState.current_offer[0]["id"]))
 		return
-	if _d.phase == WaveDirector.Phase.RUN_DONE:
+	if _d.phase == WaveDirector.Phase.RUN_DONE and (_lvl.augment_container == null or _took_augment):
 		_finish()
 		return
 	if _t > TIMEOUT:
@@ -88,7 +90,11 @@ func _physics_process(delta: float) -> void:
 	if not _walking:
 		_still_t = _t
 	_walking = false
-	if _d.phase == WaveDirector.Phase.WAIT_TRIGGER:
+	if _d.phase == WaveDirector.Phase.RUN_DONE:
+		var box := _lvl.augment_container.stand_position()
+		if _p.global_position.distance_to(box) > 0.8:
+			_travel(_cross_gap(box))
+	elif _d.phase == WaveDirector.Phase.WAIT_TRIGGER:
 		_kill_t = _t
 		_travel(_cross_gap(_d.current_trigger_position()))
 	else:
@@ -261,6 +267,8 @@ func _finish() -> void:
 		_fail("%d waves stalled (enemies unreachable)" % _notes["stalled_waves"])
 	if int(_notes["popped"]) > 0:
 		_fail("%d enemies appeared without a door" % _notes["popped"])
+	if _lvl.augment_container != null and not _took_augment:
+		_fail("never reached the augment container")
 	if _lvl.boss_spawn != null and not _d.boss_done:
 		_fail("boss was never beaten")
 	print("KITBOT: %s game time %.0fs %s" % [RunState.level_id.get_file(), _t, JSON.stringify(_notes)])

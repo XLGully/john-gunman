@@ -1,136 +1,204 @@
 class_name Hud
 extends CanvasLayer
-## Code-built HUD for the LOCAL player (bind_player). Layout:
-##   bottom-left  : the scoring cluster, bottom to top:
-##                  aura bar (glows "Q - PURE AURA" when full) > aura label >
-##                  thin combo timer line and numeric multiplier
-##   bottom-centre: health + weapon
-##                  with a thin steroid mass bar (1-100) under the aura bar
-##   centre       : crosshair, reload timing and named medals during combat
-##   top-left     : controls (F1 toggles)
+## HUD for the LOCAL player (bind_player): "Orbit" (QD-Orbit-HUD-v2, decisions log #71).
+## Laid out on the design's 1600x900 page, which scales with the view height so it also fits
+## a splitscreen view. The drawn pieces hold no game state: this script feeds them.
+##   HudHealth (top-centre)  : health, with the overshield added onto the same bar
+##   HudDose (top-left)      : steroids
+##   HudOrbit (bottom-left)  : aura ring around the burning xN, combo timer, medals, smoke prompt
+##   HudAmmo (bottom-right)  : launcher, M60, rounds left, belt
+##   HudCenter               : crosshair, kill mark, reload rail
+##   top-right               : hostiles. Top-centre under the health: section / wave, PA text
+##   centre, over all        : augment cards (AugmentDeck), downed. F1 toggles the controls list.
+## Each movable piece sits in its own holder, placed by HudLayout from this seat's Settings.
+## The big medal callout is HypeAnnouncer.
 
-const GOLD := Color(1.0, 0.82, 0.2)
-const CYAN := Color(0.4, 0.9, 1.0)
-const RED := Color(1.0, 0.3, 0.25)
-const GREEN := Color(0.55, 1.0, 0.35)
-const DIM := Color(0.75, 0.75, 0.75, 0.7)
+const PAGE_H := 900.0
+const DIM := Color(0.85, 0.87, 0.9, 0.75)
+const CAPTAIN := Color(1.0, 0.82, 0.2)  ## captain kill marker
 
 var player: Player = null
 var director: WaveDirector = null
 
 var _root: Control
-var _combo_mult: Label
-var _combo_bar: ProgressBar
-var _aura_label: Label
-var _aura_bar: ProgressBar
-var _aura_fill: StyleBoxFlat
-var _aura_glow: ColorRect
+var _holders: Dictionary = {}  ## HudLayout piece id -> Control
+var _health: HudHealth
+var _dose: HudDose
+var _orbit: HudOrbit
+var _ammo: HudAmmo
+var _center: HudCenter
+var _style_pop: Label
+var _head_pop: Label
+var _land_cue: Label
+var _land_audio: AudioStreamPlayer
 var _last_mult := 1.0
-var _mass_bar: ProgressBar
-var _mass_label: Label
-var _mass_fill: StyleBoxFlat
-var _reload_root: Control
-var _reload_zone: ColorRect
-var _reload_perfect: ColorRect
-var _reload_mark: ColorRect
-var _reload_label: Label
-var _health_bar: ProgressBar
-var _weapon_label: Label
+var _hint_left := 0.0      ## seconds the reload result stays up
+var _wave_label: Label
+var _hostiles_label: Label
+var _pa_label: Label
+var _splash: Label
+var _downed_label: Label
+var _keys_help := ""
 var _help: Label
-var _cards_root: Control
-var _pick_title: Label
-var _cards_box: HBoxContainer
+var _deck: AugmentDeck
 var _aura_tint: ColorRect
-var _kill_mark: Control      ## X around the crosshair when YOUR kill lands
+var _message_label: Label
 var _kill_tween: Tween
 var _t := 0.0
+
+
+func _enabled(key: String) -> bool:
+	return bool(StudioConfig.get_value("hud", key, true))
 
 
 func _ready() -> void:
 	layer = 10
 	_root = Control.new()
-	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	var theme := Theme.new()
+	theme.default_font = HudArt.FONT
+	_root.theme = theme
 	add_child(_root)
+	get_viewport().size_changed.connect(_fit)
+	_fit()
+
 
 	_aura_tint = ColorRect.new()
-	_aura_tint.color = Color(1.0, 0.8, 0.2, 0.07)
+	_aura_tint.color = Color(1.0, 0.8, 0.2, 0.06)
 	_aura_tint.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_aura_tint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_aura_tint.visible = false
 	_root.add_child(_aura_tint)
 
-	_build_crosshair()
+	_health = HudHealth.new()
+	_dose = HudDose.new()
+	_orbit = HudOrbit.new()
+	_ammo = HudAmmo.new()
+	_center = HudCenter.new()
+	for id: String in HudLayout.PIECES:
+		if id == "callout":
+			continue  # HypeAnnouncer owns that one
+		var holder := Control.new()
+		holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_holders[id] = holder
+		_root.add_child(holder)
+	for pair: Array in [["health", _health], ["steroids", _dose], ["combo", _orbit], ["ammo", _ammo]]:
+		(pair[1] as Control).set_anchors_preset(Control.PRESET_FULL_RECT)
+		_holders[pair[0]].add_child(pair[1])
+	_center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_root.add_child(_center)
 
-	# --- scoring cluster (bottom-left): offsets from the bottom-left corner
-	_aura_glow = ColorRect.new()
-	_aura_glow.color = Color(1.0, 0.85, 0.3, 0.0)
-	_aura_glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_place(_aura_glow, 0, 1, 0, 1, 16, -88, 452, -16)
-	_root.add_child(_aura_glow)
-	_aura_bar = _bar(GOLD, Vector2(420, 24))
-	_aura_fill = _aura_bar.get_theme_stylebox("fill") as StyleBoxFlat
-	_place(_aura_bar, 0, 1, 0, 1, 24, -48, 444, -24)
-	_root.add_child(_aura_bar)
-	_mass_bar = _bar(GREEN, Vector2(420, 6))
-	_mass_fill = _mass_bar.get_theme_stylebox("fill") as StyleBoxFlat
-	_place(_mass_bar, 0, 1, 0, 1, 24, -20, 444, -14)
-	_root.add_child(_mass_bar)
-	_mass_label = _label("NATTY  1", 20, GREEN)
-	_place(_mass_label, 0, 1, 0, 1, 456, -34, 760, -6)
-	_root.add_child(_mass_label)
-	_aura_label = _label("AURA 0%", 24, GOLD)
-	_place(_aura_label, 0, 1, 0, 1, 24, -84, 444, -50)
-	_root.add_child(_aura_label)
-	_combo_bar = _bar(Color.WHITE, Vector2(300, 4))
-	_place(_combo_bar, 0, 1, 0, 1, 24, -94, 324, -90)
-	_root.add_child(_combo_bar)
-	_combo_mult = _label("x1", 84, GOLD)
-	_place(_combo_mult, 0, 1, 0, 1, 24, -200, 224, -94)
-	_combo_mult.pivot_offset = Vector2(0, 100)
-	_root.add_child(_combo_mult)
+	_style_pop = _label("", 22, HudArt.SHIELD)
+	_place(_style_pop, 0, 1, 0, 1, 290, -222, 900, -190)  # beside the ring
+	_style_pop.pivot_offset = Vector2(0, 16)
+	_style_pop.modulate.a = 0.0
+	_holders["combo"].add_child(_style_pop)
+	_head_pop = _label("", 20, HudArt.HEALTH)  # just above the crosshair
+	_head_pop.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_place(_head_pop, 0.5, 0.5, 0.5, 0.5, -260, -78, 260, -46)
+	_head_pop.modulate.a = 0.0
+	_root.add_child(_head_pop)
+	_land_cue = _label("", 28, HudArt.GOLD)  # falling: when to hit the slide key
+	_land_cue.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_place(_land_cue, 0.5, 0.5, 0.5, 0.5, -260, -124, 260, -84)
+	_land_cue.visible = false
+	_root.add_child(_land_cue)
+	_land_audio = AudioStreamPlayer.new()
+	add_child(_land_audio)
+	Events.headshot.connect(_on_headshot)
 	Events.enemy_killed.connect(_on_enemy_killed)
+	Events.landed.connect(_on_landed)
 	Events.reload_beat.connect(_on_reload_beat)
-	_build_reload_bar()
+	Events.juice_stage_changed.connect(_on_mass_stage)
 
-	# --- health + weapon (bottom-centre)
-	var mid_box := VBoxContainer.new()
-	_place(mid_box, 0.5, 1, 0.5, 1, -160, -80, 160, -24)
-	_root.add_child(mid_box)
-	_weapon_label = _label("M60  UNLIMITED", 20, Color.WHITE)
-	_weapon_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	mid_box.add_child(_weapon_label)
-	_health_bar = _bar(Color(0.35, 0.9, 0.35), Vector2(320, 14))
-	mid_box.add_child(_health_bar)
+	_hostiles_label = _label("", 24, HudArt.HOSTILE, HudArt.EDGE)
+	_hostiles_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_place(_hostiles_label, 1, 0, 1, 0, -326, 32, -26, 64)
+	_holders["hostiles"].add_child(_hostiles_label)
+	_wave_label = _label("", 20, HudArt.WHITE)
+	_wave_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_place(_wave_label, 0, 0, 1, 0, 0, 86, 0, 114)
+	_holders["wave"].add_child(_wave_label)
+	_pa_label = _label("", 18, HudArt.SHIELD)
+	_pa_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_pa_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_place(_pa_label, 0.2, 0, 0.8, 0, 0, 120, 0, 170)
+	_holders["pa"].add_child(_pa_label)
+	_message_label = _label("", 20, Color.WHITE)
+	_message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_message_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_place(_message_label, 0.5, 0, 0.5, 0, -360, 706, 360, 762)
+	_holders["messages"].add_child(_message_label)
+
+	_splash = _label("", 72, HudArt.GOLD)
+	_splash.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_place(_splash, 0, 0.3, 1, 0.3, 0, 0, 0, 90)
+	_splash.modulate.a = 0.0
+	_root.add_child(_splash)
+	_downed_label = _label("DOWNED", 80, HudArt.HEALTH)
+	_downed_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_place(_downed_label, 0, 0.42, 1, 0.42, 0, 0, 0, 100)
+	_downed_label.visible = false
+	_root.add_child(_downed_label)
 
 	# --- controls help (top-left)
-	_help = _label("WASD walk   SHIFT sprint (running away costs aura)   SPACE grab rail or rope\n"
-		+ "LMB fire (hipfire only)   Q Pure Aura (full meter)   G swap power weapon\n"
-		+ "R reload (R again in the marked zone slams the belt in)   E cigar (smoke break holds the combo)   3 handshake (dummy)\n"
-		+ "SPACE near a yellow rail: GRIND   SPACE at a rope end: SWING (SPACE again lets go)   C / Ctrl: KNEE SLIDE  - chain them for FLOW\n"
-		+ "V third/first person   ESC free mouse   F5 restart   F7 reload tuning   F8 skip wave   F2 levels   F3 medal voice   F4 medal/mult text   F1 help", 15, DIM)
-	_place(_help, 0, 0.33, 0, 0.33, 16, 0, 760, 90)
-	_root.add_child(_help)
-	_help.visible = false
-	# --- upgrade cards (centre)
-	_cards_root = VBoxContainer.new()
-	_place(_cards_root, 0.5, 0.5, 0.5, 0.5, -520, -170, 520, 170)
-	_cards_root.visible = false
-	_root.add_child(_cards_root)
-	_pick_title = _label("SECTION CLEARED - PICK ONE", 32, GOLD)
-	_pick_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_cards_root.add_child(_pick_title)
-	_cards_box = HBoxContainer.new()
-	_cards_box.alignment = BoxContainer.ALIGNMENT_CENTER
-	_cards_box.add_theme_constant_override("separation", 20)
-	_cards_root.add_child(_cards_box)
+	_help = _label("WASD move   SHIFT sprint   LMB fire\n"
+		+ "R reload, R again in the bright zone\n"
+		+ "SPACE grab a rail or rope, again to let go\n"
+		+ "C / Ctrl knee slide (land with it to walk off a fall)\n"
+		+ "F melee   Q Pure Aura   E cigar   H handshake\n"
+		+ "G swap weapon   V view   ESC menu\n"
+		+ "F2 levels   F5 restart   F8 skip wave\n"
+		+ "F3 voice lines   F4 medal text   F6 dev tweaks\n"
+		+ "F1 hide this list", 13, DIM)
+	_keys_help = _help.text
+	_help.add_theme_font_override("font", ThemeDB.fallback_font)
+	_place(_help, 0, 0, 0, 0, 36, 150, 396, 380)
+	_holders["controls"].add_child(_help)
+	_help.visible = _help_wanted()
 
+	# --- augment cards (centre): this player's own deck
+	_deck = AugmentDeck.new()
+	_deck.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_deck.pick_requested.connect(func(card_id: String) -> void: RunState.pick_upgrade(card_id))
+	_deck.reroll_requested.connect(func(slot: int) -> void: RunState.reroll_card(slot))
+	_root.add_child(_deck)
+
+	Events.wave_started.connect(_on_wave_started)
+	Events.wave_cleared.connect(_on_wave_cleared)
+	Events.medal_earned.connect(_on_medal)
+	Events.style_action.connect(_on_style_action)
+	Events.hud_message.connect(_on_hud_message)
 	Events.upgrade_offered.connect(_on_upgrade_offered)
 	Events.upgrade_picked.connect(_on_upgrade_picked)
+	Events.steroid_crate_taken.connect(_on_steroid_crate)
+	Events.run_completed.connect(_on_run_completed)
+	Events.settings_changed.connect(_on_settings_changed)
+	for id: String in ["health", "steroids", "ammo", "hostiles", "wave", "messages", "controls"]:
+		_holders[id].visible = _enabled(id)
+	_holders["pa"].visible = _enabled("announcements")
+	_splash.visible = _enabled("announcements")
+	_fit()
 
 
 func bind_player(p: Player) -> void:
 	player = p
+	_fit()
+	_help_layer_visible(not _deck.is_open())
+
+
+func _seat() -> int:
+	return player.seat if player != null else 0
+
+
+func _on_settings_changed(changed_seat: int, key: String) -> void:
+	if changed_seat != _seat():
+		return
+	if key == "hud_layout":
+		_fit()
+	elif key == "show_controls":
+		_help_layer_visible(not _deck.is_open())
 
 
 func set_director(d: WaveDirector) -> void:
@@ -138,79 +206,150 @@ func set_director(d: WaveDirector) -> void:
 
 
 func is_picking_upgrade() -> bool:
-	return _cards_root.visible
+	return _deck.is_open()
 
 
-var _help_wanted := false
+func _help_wanted() -> bool:
+	return Settings.get_player(_seat(), "show_controls")
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key != null and key.pressed and not key.echo and key.physical_keycode == KEY_F4:
-		# F4 toggles the numeric multiplier and named medals.
-		HypeAnnouncer.text_visible = not HypeAnnouncer.text_visible  # persists across F5 restarts
+		# F4: hide / show the multiplier number, medal and style pops and the big medal callouts
+		var on := not bool(Settings.get_player(_seat(), "medal_text"))
+		Settings.set_player(_seat(), "medal_text", on)
+		_flash(_message_label, "Medal and multiplier text %s (F4)" % ("on" if on else "off"), 1.5)
 		return
 	if event.is_action_pressed("toggle_help"):
-		_help_wanted = not _help_wanted
-		_help.visible = _help_wanted and not _cards_root.visible
+		Settings.set_player(_seat(), "show_controls", not _help_wanted())
 
 
 func _help_layer_visible(allowed: bool) -> void:
-	_help.visible = allowed and _help_wanted
+	_help.visible = allowed and _help_wanted()
 
 
 func _process(delta: float) -> void:
+	if _help.visible:
+		_help.text = Pad.guide() if Pad.active else _keys_help
 	_t += delta
-	var text_a := 1.0 if HypeAnnouncer.text_visible else 0.0
-	_combo_mult.self_modulate.a = text_a
+	var texts: bool = Settings.get_player(_seat(), "medal_text")
+	_style_pop.self_modulate.a = 1.0 if texts and _enabled("style") else 0.0
+	_head_pop.self_modulate.a = 1.0 if texts and _enabled("headshot") else 0.0
 	if player == null:
 		return
+	_feed_orbit(texts)
+	_feed_vitals()
+	_feed_ammo()
+	_feed_center(delta)
+	var lc := player.landing.cue
+	_land_cue.visible = _enabled("landing") and lc != Landing.Cue.NONE
+	_land_cue.text = ("[B] " if Pad.active else "[C] ") + ("SLIDE!" if lc == Landing.Cue.NOW else "GET READY")
+	_land_cue.modulate = Color.WHITE if lc == Landing.Cue.NOW else Color(1, 1, 1, 0.45)
+	_aura_tint.visible = _enabled("aura_tint") and player.aura.is_active()
+	_downed_label.visible = _enabled("downed") and player.downed
+	if director != null and RunState.wave_active:
+		_hostiles_label.text = "HOSTILES: %d" % director.remaining_in_wave()
+	else:
+		_hostiles_label.text = ""
+
+
+func _feed_orbit(texts: bool) -> void:
 	var c := player.combo
+	var a := player.aura
 	var active := c.is_active()
 	var m := c.mult()
-	_combo_mult.text = "x%s" % _fmt_mult(m)
-	_combo_mult.modulate = Color.WHITE if active else Color(1, 1, 1, 0.45)
 	if m > _last_mult + 0.001:
-		_pop(_combo_mult)
+		_tween_prop(_orbit, "pop", 1.3, 1.0, 0.16)
 	_last_mult = m
-	_combo_bar.value = 1.0 if (c.frozen or c.hold_left() > 0.0) and active else c.timer_ratio()
-	_combo_bar.visible = active
+	_orbit.mult = m
+	_orbit.mult_max = Tuning.get_float("combo.max_mult")
+	_orbit.active = active
+	_orbit.show_number = texts and _enabled("combo")
+	var held := c.hold_left() > 0.0
+	_orbit.timer = 1.0 if c.frozen or held else c.timer_ratio()
 
-	var a := player.aura
-	_aura_bar.value = minf(a.ratio(), 1.0)
-	_aura_tint.visible = a.is_active()
-	_aura_glow.color.a = 0.0
-	if a.is_active():
-		_aura_label.text = "PURE AURA  %.1fs" % a.remaining()
-		_aura_fill.bg_color = Color(1.0, 0.95, 0.5)
-	elif a.is_ready():
-		var pulse := 0.5 + 0.5 * sin(_t * 8.0)
-		_aura_label.text = "Q - PURE AURA" + ("  (%d%%)" % roundi(a.ratio() * 100.0) if a.ratio() > 1.001 else "")
-		_aura_fill.bg_color = Color(1.0, 0.82 + 0.18 * pulse, 0.2 + 0.6 * pulse)
-		_aura_glow.color.a = 0.15 + 0.3 * pulse
-	else:
-		_aura_label.text = "AURA %d%%" % floori(a.ratio() * 100.0)
-		if player.draining_aura:
-			_aura_label.text += "   - draining"
-		_aura_fill.bg_color = GOLD
-	_aura_label.modulate = RED if player.draining_aura else Color.WHITE
+	_orbit.aura = minf(a.ratio(), 1.0)
+	_orbit.aura_full = a.is_ready()
+	_orbit.aura_on = a.is_active()
+	_orbit.draining = player.draining_aura
+	_orbit.aura_text = "AURA %.1fs" % a.remaining() if a.is_active() else "AURA %d%%" % floori(a.ratio() * 100.0 + 0.001)
 
-	var j := player.juice
-	_mass_bar.value = j.ratio()
-	_mass_label.text = "%s  %d" % [Juice.RANK_NAMES[j.rank_index], floori(j.mass)]
-	_mass_fill.bg_color = GREEN.lerp(Color(1.0, 0.45, 0.2), 0.5 + 0.5 * sin(_t * 8.0)) if j.is_critical() else GREEN
-	_update_reload_bar(player.m60)
-	_health_bar.value = player.health_ratio()
-	if player.current_weapon == "gl":
-		_weapon_label.text = player.grenade_launcher.status_text()
-	else:
-		var left := player.m60.belt
-		_weapon_label.text = ("M60  UNLIMITED" if a.is_active() else "M60  %d / %d" % [left, player.m60.belt_size()]) + ("    [G] drum GL" if player.has_grenade_launcher else "")
-		_weapon_label.self_modulate = RED if not a.is_active() and left < player.m60.belt_size() / 6 else Color.WHITE
+	_orbit.cue = ""
+	_orbit.cue_sub = ""
+	_orbit.cue_fades = false
+	var window := c.window_kind() != ""
 	if player.style.is_exposed():
-		_weapon_label.text += "   (exposed)"
-	if player.downed:
-		_weapon_label.text = "DOWNED"
+		_orbit.cue = "COMBO HELD" if active and held else "SMOKE BREAK"
+		_orbit.cue_sub = "CAN'T FIRE"
+	elif active and held:
+		_orbit.cue = "COMBO HELD"
+	elif active and player.style.cigar_ready():
+		_orbit.cue = "[LEFT] SMOKE" if Pad.active else "[E] SMOKE"
+		_orbit.cue_sub = "+%s MULT" % _fmt_mult(Tuning.get_float("style.mult_bonus") + Tuning.get_mod("style.mult_bonus_add", 0.0)) if window else "HOLD COMBO"
+		_orbit.cue_fades = true
+	if window and not player.style.is_exposed() and player.style.find_handshake_partner() != null:
+		_orbit.cue_sub = "[RIGHT] HANDSHAKE" if Pad.active else "[H] HANDSHAKE"
+
+	if c.kills == 0 and not _orbit.medals.is_empty():
+		_orbit.medals.clear()
+	_orbit.show_medals = texts and _enabled("medals")
+	_orbit.refresh(_t)
+
+
+func _feed_vitals() -> void:
+	_health.health = maxf(player.health, 0.0)
+	_health.health_max = Tuning.get_float("player.health")
+	_health.shield = player.aura.overshield if player.aura.is_active() else 0.0
+	_health.refresh(_t)
+	_dose.dose = player.juice.mass
+	_dose.dose_name = _steroid_name(player.juice.stage)
+	_dose.refresh()
+
+
+## Nearly out: the belt number goes red and the reload prompt shows.
+func _belt_low() -> bool:
+	return not player.aura.is_active() and player.m60.belt < player.m60.belt_size() / 6
+
+
+func _feed_ammo() -> void:
+	var g := player.grenade_launcher
+	_ammo.left = player.m60.belt
+	_ammo.belt_size = player.m60.belt_size()
+	_ammo.unlimited = player.aura.is_active()
+	_ammo.low = _belt_low()
+	_ammo.has_launcher = player.has_grenade_launcher
+	_ammo.launcher_out = player.current_weapon == "gl"
+	_ammo.launcher_text = ("[Y] %d/%d" if Pad.active else "[G] %d/%d") % [g.in_drum, Tuning.get_int("grenade_launcher.drum")]
+	if _ammo.unlimited:
+		_ammo.launcher_text = "[Y]" if Pad.active else "[G]"
+	elif g.reserve > 0:
+		_ammo.launcher_text += " +%d" % g.reserve
+	_ammo.refresh(_t)
+
+
+func _feed_center(delta: float) -> void:
+	var g := player.m60
+	_hint_left = maxf(_hint_left - delta / maxf(Engine.time_scale, 0.05), 0.0)
+	_center.rail = g.reloading and g.visible
+	_center.progress = g.reload_progress()
+	_center.zone_at = g.zone_at
+	_center.zone_w = Tuning.get_float("m60.reload_zone_w")
+	_center.perfect_w = Tuning.get_float("m60.reload_perfect_w")
+	_center.pin_color = HudArt.DOSE if g.reload_hit else (HudArt.HEALTH if g.reload_tried else Color.WHITE)
+	if _hint_left <= 0.0:
+		var low := g.visible and not g.reloading and not player.downed and _belt_low()
+		_center.hint = ("[X] RELOAD" if Pad.active else "[R] RELOAD") if low else ""
+		_center.hint_fades = low
+	if _center.rail and not g.reload_tried:
+		_center.hint = "[X] TIME IT" if Pad.active else "[R] TIME IT"
+		_center.hint_fades = false
+	_center.refresh(_t)
+
+
+func _steroid_name(stage: int) -> String:
+	var names: Array = Tuning.get_value("hud.steroid_names", [])
+	return str(names[stage]) if stage < names.size() else Juice.STAGE_NAMES[stage]
 
 
 func _fmt_mult(m: float) -> String:
@@ -221,139 +360,139 @@ func _fmt_mult(m: float) -> String:
 func _for_me(p: Node) -> bool:
 	return p == null or p == player
 
+
+func _on_wave_started(section_index: int, wave_index: int, wave_count: int) -> void:
+	_flash(_wave_label, "SECTION %d  -  WAVE %d / %d" % [section_index + 1, wave_index + 1, wave_count], 3.0)
+
+
+func _on_wave_cleared(_section_index: int, _wave_index: int) -> void:
+	_flash(_wave_label, "WAVE CLEARED", 2.5)
+
+
+## A medal joins the row (the last three of this combo show), stamped with its kill count.
+func _on_medal(p: Node, medal: String, big: bool) -> void:
+	if not _for_me(p):
+		return
+	var streak := int(medal.get_slice(" ", 0))
+	if not HudArt.MEDALS.has(streak):
+		return
+	_orbit.medals.append(streak)
+	_tween_prop(_orbit, "medal_pop", 1.6 if big else 1.35, 1.0, 0.18)
+
+
 ## Crosshair kill confirm: snaps in, gone in a blink. Red for a headshot, gold for a captain.
 func _on_enemy_killed(_enemy: Node3D, killer: Node, is_captain: bool, cause: String) -> void:
 	if player == null or killer != player:
 		return
 	var tint := Color.WHITE
 	if is_captain:
-		tint = GOLD
+		tint = CAPTAIN
 	elif cause == "headshot":
-		tint = RED
-	_kill_mark.modulate = tint
-	_kill_mark.scale = Vector2(1.6, 1.6) if is_captain else Vector2(1.35, 1.35)
+		tint = HudArt.HEALTH
 	if _kill_tween != null and _kill_tween.is_valid():
 		_kill_tween.kill()
+	_center.kill_color = tint
+	_center.kill_scale = 1.6 if is_captain else 1.35
 	_kill_tween = create_tween().set_ignore_time_scale(true)
-	_kill_tween.tween_property(_kill_mark, "scale", Vector2.ONE, 0.07)
-	_kill_tween.tween_property(_kill_mark, "modulate:a", 0.0, 0.12)
+	_kill_tween.tween_property(_center, "kill_scale", 1.0, 0.07)
+	_kill_tween.tween_property(_center, "kill_color:a", 0.0, 0.12)
 
 
-# --- belt reload: a marker runs along the bar, hit R inside the zone
-const RELOAD_W := 260.0
+func _on_headshot(p: Node, _enemy: Node3D, killed: bool) -> void:
+	if killed and _for_me(p):
+		_flash(_head_pop, "HEADSHOT  x%s SCORE" % _fmt_mult(Tuning.get_float("combo.score_headshot_bonus")), 0.6)
 
 
-func _build_reload_bar() -> void:
-	_reload_root = Control.new()
-	_reload_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_place(_reload_root, 0.5, 0.5, 0.5, 0.5, -RELOAD_W * 0.5, 50, RELOAD_W * 0.5, 62)
-	_reload_root.visible = false
-	_root.add_child(_reload_root)
-	var back := _rect(Color(0, 0, 0, 0.6))
-	back.size = Vector2(RELOAD_W, 12)
-	_reload_zone = _rect(Color(0.75, 0.78, 0.8, 0.85))
-	_reload_perfect = _rect(GOLD)
-	_reload_mark = _rect(Color.WHITE)
-	_reload_mark.size = Vector2(4, 24)
-	_reload_label = _label("", 18, Color.WHITE)
-	_reload_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_place(_reload_label, 0.5, 0.5, 0.5, 0.5, -160, 64, 160, 90)
-	_reload_label.modulate.a = 0.0
-	_root.add_child(_reload_label)
-
-
-func _rect(c: Color) -> ColorRect:
-	var r := ColorRect.new()
-	r.color = c
-	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_reload_root.add_child(r)
-	return r
-
-
-func _update_reload_bar(g: M60) -> void:
-	_reload_root.visible = g.reloading and g.visible
-	if not _reload_root.visible:
+func _on_landed(p: Node, _impact: float, share: float, clean: bool) -> void:
+	if p != player:
 		return
-	var zw := Tuning.get_float("m60.reload_zone_w") * RELOAD_W
-	var pw := Tuning.get_float("m60.reload_perfect_w") * RELOAD_W
-	_reload_zone.size = Vector2(zw, 12)
-	_reload_zone.position.x = g.zone_at * RELOAD_W - zw * 0.5
-	_reload_perfect.size = Vector2(pw, 12)
-	_reload_perfect.position.x = g.zone_at * RELOAD_W - pw * 0.5
-	_reload_mark.position = Vector2(g.reload_progress() * RELOAD_W - 2.0, -6)
-	_reload_mark.color = GREEN if g.reload_hit else (RED if g.reload_tried else Color.WHITE)
+	_land_audio.stream = ProceduralSfx.belt("perfect") if clean else ProceduralSfx.death_thud(0)
+	_land_audio.volume_db = -6.0 if clean else 2.0
+	_land_audio.play()
+	if not clean:
+		player.add_fire_shake(INF)
+	if not _enabled("landing"):
+		return
+	if clean:
+		_flash(_message_label, "CLEAN LANDING", 1.2)
+	else:
+		_flash(_message_label, "HARD LANDING  -%d%%   slide as you land to walk it off" % roundi(share * 100.0), 2.2)
+
+
+func _on_mass_stage(p: Node, stage: int, up: bool) -> void:
+	if _for_me(p) and up:
+		_tween_prop(_dose, "pop", 2.0, 1.0, 0.9)
+		_flash(_message_label, _steroid_name(stage), 2.5)
 
 
 func _on_reload_beat(p: Node, beat: String) -> void:
 	if not _for_me(p):
 		return
-	var say := {"start": ["R  in the zone", Color.WHITE], "good": ["FAST", Color.WHITE], "perfect": ["PERFECT RELOAD", GOLD], "jam": ["JAMMED", RED]}
-	if not say.has(beat):
-		_reload_label.modulate.a = 0.0
+	var say := {"good": "FAST RELOAD", "perfect": "PERFECT RELOAD", "jam": "MISSED TIMING", "done": "RELOADED"}
+	_hint_left = 1.3 if say.has(beat) else 0.0
+	_center.hint = str(say.get(beat, ""))
+	_center.hint_fades = false
+
+
+func _on_style_action(p: Node, action: String, gain: float, in_window: bool) -> void:
+	if not _for_me(p):
 		return
-	_reload_label.add_theme_color_override("font_color", say[beat][1])
-	_flash(_reload_label, say[beat][0], 2.6 if beat == "start" else 1.0)
+	var names := {"cigar": "CIGAR", "handshake": "FIRM HANDSHAKE", "dont_look": "DON'T LOOK BACK", "perfect_reload": "PERFECT RELOAD"}
+	var label := str(names.get(action, action))
+	if in_window:
+		_style_pop.add_theme_color_override("font_color", HudArt.SHIELD)
+		_flash(_style_pop, "%s  +%s" % [label, _fmt_mult(gain)] if gain > 0.0 else "%s  (MAX)" % label, 1.8)
+		_pop(_style_pop)
+	else:
+		_style_pop.add_theme_color_override("font_color", DIM)
+		_flash(_style_pop, "%s  - no bonus, wait for the prompt" % label, 1.5)
+
+
+func _on_hud_message(p: Node, text: String, seconds: float) -> void:
+	if not _for_me(p):
+		return
+	if text.begins_with("PA:"):
+		_flash(_pa_label, text, seconds)
+	elif text.begins_with("SECTION"):
+		_flash(_wave_label, text, seconds)
+	else:
+		_flash(_message_label, text, seconds)
+
+
+func _on_run_completed() -> void:
+	_splash.text = "RUN COMPLETE"
+	_splash.modulate.a = 1.0
+	var next := "Your augment is in the container past the final door." if not get_tree().get_nodes_in_group(AugmentContainer.GROUP).is_empty() else "Your upgrades carry on: F2 for the next level."
+	_flash(_message_label, "Best multiplier: x%s.   %s" % [_fmt_mult(player.combo.best_mult) if player != null else "1", next], 30.0)
+
+
+func _on_steroid_crate(p: Node, mass: float) -> void:
+	if p == player:
+		_flash(_message_label, "STEROIDS  +%d" % roundi(mass) if mass >= 0.5 else "STEROIDS  -  already maxed", 2.0)
 
 
 func _on_upgrade_offered(cards: Array) -> void:
-	for child in _cards_box.get_children():
-		child.queue_free()
+	var ranks: Array[int] = []
+	var rerolls: Array[bool] = []
 	for i in range(cards.size()):
-		var col := VBoxContainer.new()
-		col.add_theme_constant_override("separation", 10)
-		col.add_child(_make_card(cards[i] as Dictionary))
-		var rr := Button.new()
-		rr.focus_mode = Control.FOCUS_NONE
-		rr.custom_minimum_size = Vector2(0, 40)
-		rr.add_theme_font_size_override("font_size", 18)
-		rr.disabled = not RunState.can_reroll(i)
-		rr.text = "REROLLED" if rr.disabled else "REROLL"
-		rr.pressed.connect(func() -> void: RunState.reroll_card(i))
-		col.add_child(rr)
-		_cards_box.add_child(col)
+		ranks.append(RunState.picked.count(str((cards[i] as Dictionary).get("id", ""))) + 1)
+		rerolls.append(RunState.can_reroll(i))
 	var why := "LEVEL CLEARED" if RunState.run_complete else "SECTION CLEARED"
-	_pick_title.text = "%s - %d PICKS LEFT" % [why, RunState.picks_left] if RunState.picks_left > 1 else why + " - PICK ONE"
-	_cards_root.visible = not cards.is_empty()
-	_help_layer_visible(not _cards_root.visible)
-	if _cards_root.visible:
+	_deck.show_offer(cards, ranks, rerolls, "%s - %d PICKS LEFT" % [why, RunState.picks_left] if RunState.picks_left > 1 else why + " - PICK ONE")
+	_help_layer_visible(not _deck.is_open())
+	if _deck.is_open():
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		if RunState.run_complete:  # the cards are what the level-end text pointed at
+			_splash.modulate.a = 0.0
+			_flash(_message_label, "", 0.01)
 
 
-func _on_upgrade_picked(_card_id: String) -> void:
-	_cards_root.visible = false
+func _on_upgrade_picked(card_id: String) -> void:
+	_deck.send_off(card_id)
 	_help_layer_visible(true)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-
-
-func _make_card(card: Dictionary) -> Button:
-	var b := Button.new()
-	b.custom_minimum_size = Vector2(300, 220)
-	b.focus_mode = Control.FOCUS_NONE
-	var box := VBoxContainer.new()
-	box.set_anchors_preset(Control.PRESET_FULL_RECT)
-	box.offset_left = 14
-	box.offset_top = 14
-	box.offset_right = -14
-	box.offset_bottom = -14
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.add_child(box)
-	var pool_name := str(card.get("pool", "")).to_upper()
-	var top := int(card.get("max_rank", 1))
-	var rank_txt := "  -  RANK %d / %d" % [RunState.picked.count(str(card.get("id", ""))) + 1, top] if top > 1 else ""
-	var tag := _label(pool_name + " CARD" + rank_txt, 14, CYAN if pool_name == "AURA" else Color(1.0, 0.6, 0.3))
-	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.add_child(tag)
-	var title := _label(str(card.get("name", "?")), 28, GOLD)
-	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	box.add_child(title)
-	var body := _label(str(card.get("text", "")), 18, Color.WHITE)
-	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	box.add_child(body)
-	var card_id := str(card.get("id", ""))
-	b.pressed.connect(func() -> void: RunState.pick_upgrade(card_id))
-	return b
+	var card := RunState.pool.find(card_id)
+	_flash(_message_label, "TAKEN: %s%s" % [str(card.get("name", card_id)), ("  -  Menu > Levels" if Pad.active else "  -  F2 for the next level") if RunState.run_complete else ""], 12.0 if RunState.run_complete else 2.0)
 
 
 # ------------------------------------------------------------------ building blocks
@@ -369,8 +508,9 @@ func _pop(c: Control, from: float = 1.35) -> void:
 	c.set_meta("pop", tw)
 
 
-func _flash(l: Label, text: String, seconds: float) -> void:
-	l.text = text
+func _flash(l: Control, text: String, seconds: float) -> void:
+	if l is Label:
+		(l as Label).text = text
 	l.modulate.a = 1.0
 	var key := "tween"
 	if l.has_meta(key):
@@ -383,34 +523,43 @@ func _flash(l: Label, text: String, seconds: float) -> void:
 	l.set_meta(key, tw)
 
 
-func _label(text: String, font_px: int, color: Color) -> Label:
+func _label(text: String, font_px: int, color: Color, edge: Color = HudArt.INK) -> Label:
 	var l := Label.new()
 	l.text = text
 	l.add_theme_font_size_override("font_size", font_px)
 	l.add_theme_color_override("font_color", color)
-	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
-	l.add_theme_constant_override("outline_size", maxi(4, int(font_px / 6.0)))
+	l.add_theme_color_override("font_outline_color", edge)
+	l.add_theme_constant_override("outline_size", 5)
+	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.3))
+	l.add_theme_constant_override("shadow_offset_x", 0)
+	l.add_theme_constant_override("shadow_offset_y", 2)
+	l.add_theme_constant_override("shadow_outline_size", 8)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return l
 
 
-func _bar(color: Color, min_size: Vector2) -> ProgressBar:
-	var b := ProgressBar.new()
-	b.min_value = 0.0
-	b.max_value = 1.0
-	b.step = 0.0
-	b.show_percentage = false
-	b.custom_minimum_size = min_size
-	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color(0, 0, 0, 0.55)
-	bg.set_corner_radius_all(3)
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = color
-	fill.set_corner_radius_all(3)
-	b.add_theme_stylebox_override("background", bg)
-	b.add_theme_stylebox_override("fill", fill)
-	return b
+## Page units are 1600x900: same proportions at any window or splitscreen size.
+func _fit() -> void:
+	var view := get_viewport().get_visible_rect().size
+	var k := maxf(view.y / PAGE_H, 0.01)
+	_root.scale = Vector2(k, k)
+	get_viewport().oversampling_override = k  # text stays sharp at any size
+	_root.size = view / k
+	for id: String in _holders:
+		HudLayout.apply(_holders[id], id, _seat(), _root.size)
+
+
+## Snap a drawn piece's value and ease it back (real time, so slow-mo can't drag it).
+func _tween_prop(o: Object, prop: String, from: float, to: float, seconds: float) -> void:
+	var key := "tw_" + prop
+	if o.has_meta(key):
+		var old: Tween = o.get_meta(key)
+		if old != null and old.is_valid():
+			old.kill()
+	o.set(prop, from)
+	var tw := create_tween().set_ignore_time_scale(true)
+	tw.tween_property(o, prop, to, seconds).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	o.set_meta(key, tw)
 
 
 func _place(c: Control, al: float, at: float, ar: float, ab: float, ol: float, ot: float, o_r: float, ob: float) -> void:
@@ -422,29 +571,3 @@ func _place(c: Control, al: float, at: float, ar: float, ab: float, ol: float, o
 	c.offset_top = ot
 	c.offset_right = o_r
 	c.offset_bottom = ob
-
-
-func _build_crosshair() -> void:
-	var center := Control.new()
-	_place(center, 0.5, 0.5, 0.5, 0.5, 0, 0, 0, 0)
-	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(center)
-	for r: Rect2 in [Rect2(-14, -1, 9, 2), Rect2(5, -1, 9, 2), Rect2(-1, -14, 2, 9), Rect2(-1, 5, 2, 9), Rect2(-1, -1, 2, 2)]:
-		var cr := ColorRect.new()
-		cr.color = Color(1, 1, 1, 0.85)
-		cr.position = r.position
-		cr.size = r.size
-		cr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		center.add_child(cr)
-	_kill_mark = Control.new()  # four short diagonals outside the crosshair, so the aim point stays clear
-	_kill_mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_kill_mark.modulate.a = 0.0
-	center.add_child(_kill_mark)
-	for i in range(4):
-		var arm := ColorRect.new()
-		arm.color = Color.WHITE
-		arm.size = Vector2(10, 2.5)
-		arm.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		arm.rotation = PI * 0.25 + PI * 0.5 * i
-		arm.position = Vector2.from_angle(arm.rotation) * 13.0
-		_kill_mark.add_child(arm)

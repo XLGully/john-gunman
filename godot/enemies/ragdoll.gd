@@ -125,25 +125,14 @@ func _tick_fire(delta: float) -> void:
 	if _fire_t > 0.0:
 		return
 	_fire_t = Tuning.get_float("ragdoll.death_fire_interval_s")
-	fire_wild(self, _torso, _model.muzzle)
+	fire_wild(self, _model.muzzle, _captain)
 
 
-## One harmless shot from `mz`, wherever it points.
-static func fire_wild(ctx: Node3D, audio_parent: Node3D, mz: Node3D) -> void:
+## One harmless round from `mz`, wherever it points.
+static func fire_wild(ctx: Node3D, mz: Node3D, pistol: bool) -> void:
 	var from := mz.global_position
-	var to := from - mz.global_basis.z.normalized() * 25.0
-	var r := ctx.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, GameConst.LAYER_WORLD | GameConst.LAYER_DOORS))
-	if not r.is_empty():
-		to = r["position"]
-		ImpactFx.wall_hit(ctx, to, r["normal"], (to - from).normalized())
-	Tracer.spawn(ctx, from, to, Color(1.0, 0.3, 0.2), 0.03, 0.06)
-	var snd := AudioStreamPlayer3D.new()
-	snd.stream = ProceduralSfx.gunshot(randi())
-	snd.pitch_scale = randf_range(1.3, 1.6)
-	snd.volume_db = Tuning.get_float("ragdoll.death_fire_volume_db")
-	snd.finished.connect(snd.queue_free)
-	audio_parent.add_child(snd)
-	snd.play()
+	EnemyFire.of(ctx).fire(ctx, from, from, -mz.global_basis.z, 25.0, 0.0, pistol,
+		Tuning.get_float("ragdoll.death_fire_volume_db"))
 
 
 func _ready() -> void:

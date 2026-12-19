@@ -16,7 +16,7 @@ extends LevelBuilder
 ##                     ring detector on a knee-high plinth; the beam pipe threads it.
 ##                     Raw-concrete enemy terraces (y 5, back tier y 10) with doorways,
 ##                     side gantries (y 10), crane bridge (y 14). Redacted exit door
-##                     top-left on the back tier.
+##                     in the foot of the back tier, left, with the augment vault inside.
 ## Enemy entrances read as dark doorways / window openings with a sill (director's
 ## "concrete compound raid" vibe). Perches without ramps sit on the doors layer (no
 ## navmesh island): henchmen on them walk straight at the player and step off. No perch
@@ -597,7 +597,9 @@ func _build_detector(title: String) -> void:
 	# floor so nobody stands under a perch, no ramps (enemies spill off the edges)
 	_terrace(Vector3(-61, 0, -236), Vector3(-55, 5, -196))
 	_terrace(Vector3(-7, 0, -236), Vector3(-1, 5, -196))
-	_terrace(Vector3(-61, 0, -244), Vector3(-1, 5, -236))
+	_terrace(Vector3(-61, 0, -244), Vector3(-54.5, 5, -236))  # the gap is the final door
+	_terrace(Vector3(-45.5, 0, -244), Vector3(-1, 5, -236))
+	_perch(_slab(Vector3(-54.5, 4.7, -244), Vector3(-45.5, 5, -236), _m_grate))
 	_terrace(Vector3(-61, 5, -244), Vector3(-1, 10, -241))
 	_hazard_stripe(Vector3(-55.15, 5.02, -216), Vector3(0.3, 0.02, 40))
 	_hazard_stripe(Vector3(-6.85, 5.02, -216), Vector3(0.3, 0.02, 40))
@@ -629,7 +631,7 @@ func _build_detector(title: String) -> void:
 		_vstrip(Vector3(-1.05, 18, z), 18.0, -PI * 0.5)
 	for x: float in [-56.0, -44.0, -18.0, -6.0]:
 		_vstrip(Vector3(x, 20, -243.95), 16.0, 0.0)
-	_light(Vector3(-50, 18, -240), Color(1.0, 0.15, 0.1), 2.0, 18.0)
+	_light(Vector3(-50, 6.5, -233), Color(1.0, 0.15, 0.1), 2.0, 12.0)
 	_deco_slab(Vector3(-60.98, 0, -244), Vector3(-60.94, 2.0, -185), _m_grime)
 	_deco_slab(Vector3(-1.06, 0, -244), Vector3(-1.02, 2.0, -185), _m_grime)
 	_deco_slab(Vector3(-61, 0, -243.98), Vector3(-1, 2.0, -243.94), _m_grime)
@@ -652,22 +654,22 @@ func _build_detector(title: String) -> void:
 
 	# explosives: entrance, terrace feet, around the plinth, on the terraces
 	for p: Vector3 in [Vector3(-28.5, 0, -186.5), Vector3(-33.5, 0, -186.5), Vector3(-45.5, 0, -231.0),
-			Vector3(-45.5, 0, -235.0), Vector3(-16.5, 0, -231.0), Vector3(-16.5, 0, -235.0),
+			Vector3(-44.4, 0, -231.3), Vector3(-16.5, 0, -231.0), Vector3(-16.5, 0, -235.0),
 			Vector3(-38, 0, -207.5), Vector3(-24, 0, -207.5), Vector3(-38.6, 0, -206.8),
 			Vector3(-58, 5, -210), Vector3(-4, 5, -228), Vector3(-30, 5, -239.2), Vector3(-52, 0, -192)]:
 		_barrel(p)
 
-	# the redacted exit, top-left on the back gantry
+	# the redacted exit, at floor level under the back terrace so players can walk in
 	final_door = Node3D.new()
 	add_child(final_door)
-	final_door.position = Vector3(-50, 13.5, -243.6)
+	final_door.position = Vector3(-50, 2.1, -235.65)
 	var slab := MeshInstance3D.new()
 	var sm := BoxMesh.new()
-	sm.size = Vector3(8, 7, 0.6)
+	sm.size = Vector3(8, 4.2, 0.6)
 	slab.mesh = sm
 	slab.material_override = _m_door
 	final_door.add_child(slab)
-	for y: float in [1.5, 0.5, -0.5]:
+	for y: float in [0.6, -0.1, -0.8]:
 		var bar := MeshInstance3D.new()
 		var bb := BoxMesh.new()
 		bb.size = Vector3(5, 0.5, 0.05)
@@ -675,7 +677,7 @@ func _build_detector(title: String) -> void:
 		bar.material_override = _m_dark
 		bar.position = Vector3(0, y, 0.33)
 		final_door.add_child(bar)
-	var door_sign := _sign(Vector3(-50, 17.6, -243.25), "[ REDACTED ]", 0.0, 64)
+	var door_sign := _sign(Vector3(-50, 3.6, -235.3), "[ REDACTED ]", 0.0, 64)
 	door_sign.reparent(final_door)
 	reveal_label = Label3D.new()
 	reveal_label.text = "PROJECT [REDACTED]: DEEP STATE TOP SECRET\n(you are not cleared to read this)"
@@ -683,10 +685,10 @@ func _build_detector(title: String) -> void:
 	reveal_label.pixel_size = 0.006
 	reveal_label.outline_size = 10
 	reveal_label.modulate = Color(0.4, 1.0, 0.45)
-	reveal_label.position = Vector3(-50, 13.5, -243.95)
 	reveal_label.visible = false
 	add_child(reveal_label)
-	_final_light_pos = Vector3(-50, 13.5, -242)
+	_vault(Vector3(-50, 0, -236), Vector3(8, 4.2, 7.5), Vector3(8, 4.2, 0.6), false)
+	_final_light_pos = Vector3(-50, 3.5, -233)
 
 	sections.append({
 		"name": title,
@@ -709,7 +711,7 @@ func _build_detector(title: String) -> void:
 func reveal() -> void:
 	if final_door != null:
 		var tw := create_tween()
-		tw.tween_property(final_door, "position:y", final_door.position.y + 9.0, 3.0).set_trans(Tween.TRANS_SINE)
+		tw.tween_property(final_door, "position:y", final_door.position.y - 4.5, 3.0).set_trans(Tween.TRANS_SINE)
 	if reveal_label != null:
 		reveal_label.visible = true
-	_light(_final_light_pos, Color(0.3, 1.0, 0.4), 3.0, 14.0)
+	_light(_final_light_pos, Color(1.0, 0.8, 0.45), 2.0, 14.0)

@@ -10,7 +10,7 @@ config_version=5
 
 [application]
 
-config/name="Minigun Prototype (grey-box)"
+config/name="John Gunman"
 config/description="Grey-box core loop: M60 hipfire, combo, style actions, personal aura, henchmen, 3 sections."
 run/main_scene="res://main.tscn"
 config/features=PackedStringArray("4.5", "Forward Plus")
@@ -21,9 +21,12 @@ general/text_to_speech=true
 
 [autoload]
 
+StudioConfig="*res://autoload/studio_config.gd"
 Tuning="*res://autoload/tuning.gd"
 Events="*res://autoload/events.gd"
 RunState="*res://autoload/run_state.gd"
+Settings="*res://autoload/settings.gd"
+Pad="*res://autoload/pad.gd"
 
 [display]
 
@@ -36,7 +39,7 @@ export/convert_text_resources_to_binary=false
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/level_kit/plugin.cfg")
+enabled=PackedStringArray("res://addons/godot_mcp/plugin.cfg", "res://addons/level_kit/plugin.cfg")
 
 [input]
 
@@ -98,7 +101,13 @@ reload={
 }
 style_handshake={
 "deadzone": 0.5,
-"events": [Object(InputEventKey,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"pressed":false,"keycode":0,"physical_keycode":51,"key_label":0,"unicode":0,"location":0,"echo":false,"script":null)
+"events": [Object(InputEventKey,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"pressed":false,"keycode":0,"physical_keycode":72,"key_label":0,"unicode":0,"location":0,"echo":false,"script":null)
+]
+}
+melee={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"pressed":false,"keycode":0,"physical_keycode":70,"key_label":0,"unicode":0,"location":0,"echo":false,"script":null)
+, Object(InputEventKey,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"pressed":false,"keycode":0,"physical_keycode":51,"key_label":0,"unicode":0,"location":0,"echo":false,"script":null)
 ]
 }
 swap_weapon={

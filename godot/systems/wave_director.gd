@@ -2,7 +2,8 @@ class_name WaveDirector
 extends Node
 ## Movie-fight-scene pacing: a position trigger starts a section's first wave; each
 ## cleared wave is followed by a real lull (waves.lull_s) before the next. Clearing the
-## last wave of a section offers 3 upgrade cards; taking one opens the next door.
+## last wave of a section offers 3 upgrade cards; taking one opens the next door. After the
+## last section the final door opens on the augment container (world/augment_container.gd).
 ## Wave sizes come from tuning "sections[i].waves". Spawning respects waves.max_alive
 ## and waves.spawn_interval_s.
 

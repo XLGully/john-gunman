@@ -1,6 +1,9 @@
 {
   "_about": "Engineering-proposed gameplay numbers that are NOT in the shared contract (tuning.json) yet. The Tuning autoload merges this file UNDER tuning.json: if Studio HQ adds the same key to tuning.json, the contract value wins and this one is ignored. Proposal: adopt these keys into tuning.json and delete them here.",
   "m60": {
+    "ramp_slow_rounds": 10,
+    "ramp_rounds": 50,
+    "ramp_top_mult": 1.9,
     "reload_s": 2.6,
     "reload_zone_min": 0.45,
     "reload_zone_max": 0.65,
@@ -8,6 +11,8 @@
     "reload_perfect_w": 0.06,
     "reload_jam_s": 0.8,
     "reload_good_mult": 0.5,
+    "reload_perfect_mult_bonus": 1,
+    "reload_bonus_min_spent": 0.5,
     "sustained_fire_s": 0.25,
     "hold_ramp_time_s": 3.0,
     "ricochet_radius_m": 12.0,
@@ -17,6 +22,19 @@
     "hit_shove_mps": 2.5,
     "pierce_count": 2,
     "pierce_damage_falloff": 0.1
+  },
+  "melee": {
+    "damage": 60,
+    "steroid_damage_at_critical": 3.0,
+    "range_m": 2.8,
+    "arc_deg": 110,
+    "max_targets": 3,
+    "windup_s": 0.12,
+    "swing_s": 0.45,
+    "cooldown_s": 0.7,
+    "knockback_mps": 9.0,
+    "launch_mult": 1.4,
+    "volume_db": 0.0
   },
   "style": {
     "handshake_range_m": 2.0,
@@ -45,6 +63,11 @@
     "flow_reach_mult": 1.6
   },
   "movement": {
+    "fall_safe_mps": 14.0,
+    "fall_lethal_mps": 30.0,
+    "fall_slide_window_s": 0.25,
+    "fall_slide_grace_s": 0.1,
+    "fall_mash_lock_s": 0.5
   },
   "henchman": {
     "engage_range_m": 14.0,
@@ -67,6 +90,19 @@
     "falter_s": 1.5,
     "hit_knockback_mps": 0.5,
     "flinch_speed_mult": 0.8
+  },
+  "enemy_fire": {
+    "speed_mps": 65.0,
+    "tail_m": 1.1,
+    "max_bullets": 256,
+    "hole_lifetime_s": 5.0,
+    "gun_volume_db": -3.0,
+    "gun_max_db": -3.0,
+    "gun_gap_s": 0.07,
+    "gun_voices": 5,
+    "gun_unit_size_m": 22.0,
+    "gun_hear_m": 45.0,
+    "hit_player_volume_db": -11.0
   },
   "ragdoll": {
     "max_active": 28,
@@ -168,6 +204,9 @@
   "player": {
     "solo_auto_revive": true
   },
+  "hud": {
+    "steroid_names": ["NATURAL", "PUMPED", "YOKED", "JUICED", "CRITICAL MASS"]
+  },
   "medals": {
     "named_streaks": {
       "5": "EXCESSIVE FORCE",
@@ -177,7 +216,7 @@
       "40": "SINGULARITY",
       "50": "EXTINCTION LEVEL EVENT"
     },
-    "splash_threshold": 50,
+    "splash_threshold": 100,
     "lost_it_all_kills": 100
   },
   "spinner": {

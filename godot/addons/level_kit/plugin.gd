@@ -317,8 +317,16 @@ func _refresh() -> void:
 # ------------------------------------------------------------------ levels
 func new_level(title: String) -> void:
 	var file := title.to_snake_case().validate_filename()
-	var path := KitLevel_DIR.path_join(file + ".tscn")
-	if file == "" or ResourceLoader.exists(path):
+	var number := LAST_BUILT_IN_LEVEL + 1
+	var used := false
+	for f in ResourceLoader.list_directory(KitLevel_DIR):
+		number = maxi(number, KitSection.number_of(f) + 1)
+		var bare := f.get_basename()
+		if KitSection.number_of(f) > 0:
+			bare = bare.substr(bare.find("_") + 1)
+		used = used or bare == file
+	var path := KitLevel_DIR.path_join("%02d_%s.tscn" % [number, file])
+	if file == "" or used:
 		_dock.call("say", "Pick a new name: that one is empty or already used.")
 		return
 	var root := KitSection.new()
@@ -345,10 +353,11 @@ func new_level(title: String) -> void:
 	EditorInterface.set_main_screen_editor("3D")
 	EditorInterface.get_selection().clear()
 	EditorInterface.get_selection().add_node(level().get_node("Room"))
-	_dock.call("say", "Made %s. Press F over the 3D view to look at it." % title)
+	_dock.call("say", "Made %s. Press F over the 3D view to look at it." % KitSection.label(number, title))
 
 
 const KitLevel_DIR := "res://world/kit/levels"
+const LAST_BUILT_IN_LEVEL := 15  ## 12-15 are the code-built levels in main.gd LEVELS
 
 
 func _starter(root: Node3D, id: String, xf: Transform3D) -> Node3D:

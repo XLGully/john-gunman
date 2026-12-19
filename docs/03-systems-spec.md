@@ -16,20 +16,24 @@ Notation:
 
 | Key | Default | Range | Use |
 |---|---|---|---|
-| `m60.fire_rate_rpm` | 600 | 450-900 | Shots per minute; interval = 60 / rpm = 0.1 s |
-| `m60.damage` | 34 | 30-60 | Per hitscan round. Must stay ≥ `henchman.health` (30) so fodder dies in one hit |
+| `m60.fire_rate_rpm` | 250 | 150-900 | Base shots per minute, before the wind-up (#79) |
+| `m60.ramp_slow_rounds` | 10 | 0-30 | Rounds at the base rate at the start of every burst |
+| `m60.ramp_rounds` | 50 | 10-100 | Rounds it then takes to climb to the top rate |
+| `m60.ramp_top_mult` | 1.9 | 1-3 | Top rate, times the base |
+| `m60.damage` | 5 | 3-34 | Per hitscan round (#79): 6 rounds for a 30 hp henchman, 3 to the head |
 | `m60.hipfire_spread_deg` | 2.5 | 1.0-5.0 | Cone half-angle, uniform disc sample |
 | `m60.range_m` | 80 | 50-120 | Hitscan max distance |
 | `m60.recoil_kick` | 0.02 | 0.0-0.06 | Camera pitch kick per shot (radians), recovers between shots |
 | `m60.casing_eject_every` | 1 | 1-4 | Brass casing every N rounds (perf lever) |
 
-States: `IDLE → FIRING` on trigger press (first shot same frame; no spin-up) → `IDLE` on release. No heat (removed: overheat, redline, vent).
+States: `IDLE → FIRING` on trigger press (first shot same frame) → `IDLE` on release, which resets the wind-up. Sprint is blocked while shooting (#80). No heat (removed: overheat, redline, vent).
 
-**Belt and reload** (`m60.*`): `belt_rounds` 80 (+ `m60.belt_add`). Empty belt or R starts a `reload_s` 2.6 swap that also holds the combo timer. A marker crosses a bar; R again inside `reload_zone_w` (centre random between `reload_zone_min` and `_max`) multiplies the time left by `reload_good_mult` 0.5, inside `reload_perfect_w` it finishes at once; a miss adds `reload_jam_s`. One try per reload. Aura finishes a reload and does not use rounds. Emits `reload_beat`.
+**Belt and reload** (`m60.*`): `belt_rounds` 80 (+ `m60.belt_add`). Empty belt or R starts a `reload_s` 2.6 swap that also holds the combo timer. A marker crosses a bar; R again inside `reload_zone_w` (centre random between `reload_zone_min` and `_max`) multiplies the time left by `reload_good_mult` 0.5, inside `reload_perfect_w` it finishes at once and, if at least `reload_bonus_min_spent` 0.5 of the belt was used, adds `reload_perfect_mult_bonus` 1 to the multiplier (#67); a miss adds `reload_jam_s`. One try per reload. Aura finishes a reload and does not use rounds. Emits `reload_beat`.
 
 Effective fire rate:
 ```
 rpm_eff = m60.fire_rate_rpm
+        × lerp(1, ramp_top_mult, clamp((burst_rounds - ramp_slow_rounds) / ramp_rounds, 0, 1))
         × fire_rate_mult                       # Heavy Barrel: ×1.2 per stack
         × (1 + combo_fire_rate_bonus_at_max × clamp((base_mult - 1) / 9, 0, 1))   # Momentum: +0.5 at ×10
         × lerp(1, hold_ramp_max_mult, clamp(hold_time / hold_ramp_s, 0, 1))      # Hair Trigger: up to ×1.4
@@ -38,6 +42,23 @@ damage_eff = m60.damage × (aura_active ? aura.damage_mult × sync_damage : 1)
 *Proposed:* `m60.hold_ramp_s` = 2.0 (range 1-4), time for Hair Trigger to reach full ramp.
 
 Upgrade hooks: `m60.pierce` (Penetrator: passes through 3 additional enemies), `m60.ricochet_chance` (0.3, only on surfaces tagged `metal`; bounce to nearest enemy within *proposed* `m60.ricochet_range_m` = 8), `m60.burn_s` (3.0 s burn; *proposed* `m60.burn_dps` = 15; ignites props), `m60.explosive_every` (8: every 8th round explodes; *proposed* `m60.explosive_tip_radius_m` = 1.5, `m60.explosive_tip_damage` = 40).
+
+Backlog, not built (#74): replace the muzzle flash, bullet visuals and sounds of every gun.
+
+## 1b. Melee
+
+`systems/melee.gd`, one per player, on F or 3 (#66). Keys under `melee.*` in `tuning_ext.json`.
+
+| Key | Default | Use |
+|---|---|---|
+| `damage` | 60 | Per enemy hit |
+| `steroid_damage_at_critical` | 3.0 | Extra share of damage at Critical Mass, rising with mass. On top of `juice.damage_at_critical` and aura |
+| `range_m`, `arc_deg`, `max_targets` | 2.8, 110, 3 | Who it reaches |
+| `windup_s`, `swing_s`, `cooldown_s` | 0.12, 0.45, 0.7 | Lands, arm back, next swing |
+| `knockback_mps`, `launch_mult` | 9, 1.4 | Survivors shoved, bodies thrown |
+| `volume_db` | 0 | Sound. Files `hit.*` and `swing.*` in `godot/audio/melee/` replace the placeholders |
+
+No shooting during the swing; a belt swap carries on. `combo.score_melee_bonus` 2.0 multiplies the kill's score. Kill cause is `melee`.
 
 ## 2. Combo
 
@@ -83,7 +104,7 @@ Upgrade modifiers: `style.mult_bonus_add` (Showman +1), `style.window_add` (Slow
 ### Timing windows
 
 ```
-medal window: opens on every medal; any action (1 one-liner, 2 cigar, 3 handshake, auto don't-look)
+medal window: opens on every medal; any action (1 one-liner, 2 cigar, H handshake, auto don't-look)
               landing inside it adds mult_bonus and closes the window (one per window)
 outside a window: the action plays (line, cigar glow, handshake) but adds nothing
 a landed action refreshes the combo timer
@@ -111,8 +132,6 @@ The cigar is lit cosmetically off the muzzle. There is no barrel temperature.
 | `aura.target_activations_per_run` | 4 | 4-5 | Balancing target per player per run (telemetry and QA, not runtime; smoke test simulates it) |
 | `aura.sustain_time_scale` | 0.7 | 0.5-1.0 | Lighter slow-mo held for the whole aura after the intro (tuning_ext) |
 | `aura.compensate_owner_time` | true | bool | Aura owner moves at 1/time_scale so the hero keeps normal feel (tuning_ext) |
-| `witnessed.one_watching_mult` | 1.5 | 1.0-2.0 | One or two teammates watching |
-| `witnessed.all_watching_mult` | 2.0 | 1.5-3.0 | All three teammates watching |
 
 Upgrade modifiers: `aura.charge_scale_mult` (Fast Charge ×1.25), `aura.capacity_mult` (Deep Reserves ×1.4), `aura.overfill` (Overflow: max fill 1.5).
 
@@ -122,22 +141,13 @@ Upgrade modifiers: `aura.charge_scale_mult` (Fast Charge ×1.25), `aura.capacity
 capacity_eff = aura.capacity × capacity_mult
 max_fill     = capacity_eff × overfill            # overfill = 1.0 without Overflow
 on kill (state CHARGING or READY):
-    gain = score × total_mult × witnessed_mult × aura.charge_scale × charge_scale_mult
+    gain = score × total_mult × aura.charge_scale × charge_scale_mult
     meter = min(meter + gain, max_fill)
     if meter >= capacity_eff and state == CHARGING: state = READY; emit aura_ready
 ```
 No charge while ACTIVATING, ACTIVE or ENDING (the meter is spent; prevents back-to-back chaining). No banking: gain goes straight into the meter. The HUD may animate the fill continuously ("streams") but the value is authoritative per kill.
 
-Kills to fill at defaults (no style, from an empty combo): 87 unwitnessed, 67 at ×1.5, 57 at ×2.0.
-
-### Witnessed
-
-Evaluated on the host at *proposed* `witnessed.tick_hz` = 4. Teammate t watches player p when: t is alive and not downed, p's chest point is inside t's camera frustum, within *proposed* `witnessed.range_m` = 40, with an unobstructed raycast.
-```
-watchers = count of watching teammates
-witnessed_mult = watchers == 3 ? all_watching_mult : (watchers >= 1 ? one_watching_mult : 1.0)
-```
-Witness Protection sets the two values to 2.0 / 2.5. In 2-3 player squads "all watching" needs 3 watchers, so the cap is `one_watching_mult` (see `10-open-questions.md`). Emit `witnessed_changed(p, watchers)` on change.
+Kills to fill at defaults (no style, from an empty combo): about 40.
 
 ### Running and cowering drains
 
@@ -249,6 +259,7 @@ any live state ──health <= 0──► DYING ──► RAGDOLL ──settled�
 - **Shake-and-dance**: plays for `shake_dance_s` after the last hit; each further hit restarts the clock (sustained fire keeps them juddering; *proposed* hard cap `henchman.shake_dance_max_s` = 2.5). The body still catches rounds (no pierce unless Penetrator). No extra score. Then → RAGDOLL.
 - **RAGDOLL**: impulse = `ragdoll_impulse` × `ragdoll_impulse_mult` along the last hit direction (+ small upward component). Helmet pop (*proposed* chance 0.4), weapon clatter. Scream from the library (§audio).
 - **Movie deaths** (`ragdoll.*` in `tuning_ext.json`, picked in `Henchman._pick_death_style`): LEDGE_FLIP within `ledge_reach_m` of a `ledge_drop_m` drop; RUN_FALL when charging the shooter; BLAST somersault; SPIN; BACKFLIP; RIDDLED (`riddled_chance`, bullet kills on the ground, at most `riddled_max_active` at once, no collision while it plays); YEET (`yeet_chance`, screams). Dying gunfire is harmless.
+- **Bullets** (`enemies/enemy_fire.gd`, `enemy_fire.*` in `tuning_ext.json`): rounds fly at `speed_mps`, are swept every physics tick and hurt whichever player they reach. Aimed shots lead a moving target. Sound: `gun_voices` shared voices, one shot per `gun_gap_s`, ceiling `gun_max_db` (keep at least 6 dB under the M60).
 - **Headshots**: damage x `headshot.damage_mult` (boss `headshot.boss_damage_mult`), kill score x `combo.score_headshot_bonus`. The hit zone is a sphere of `headshot.radius_m` on the animated head bone.
 - **CORPSE**: physics sleeps; despawn after `corpse_lifetime_s`, oldest first if over *proposed* `henchman.max_corpses` = 60.
 
@@ -365,7 +376,7 @@ drum empty and reloads = 0 ──► EMPTY ──► auto-drop, swap back to M60
 
 ## 11. Upgrade draw
 
-Data: `upgrades.json`, `pick_count` = 3, 16 cards (8 `weapon`, 8 `aura`).
+Data: `upgrades.json`, `pick_count` = 3, 29 cards (pools `weapon`, `aura`, `stunt`, `body`, `combo`).
 
 - When: after sections 1 and 2 (`section_completed`). Each player gets their own offer and pick (assumption: aura and combo are personal, so upgrades are too). Timer *proposed* `upgrades.pick_time_s` = 20; on timeout, auto-pick the first card.
 - Draw: 3 distinct cards uniformly at random from the combined pool, excluding the player's owned **unique** cards.
@@ -387,7 +398,6 @@ Data: `upgrades.json`, `pick_count` = 3, 16 cards (8 `weapon`, 8 `aura`).
 | Director's Cut | `aura.per_kill_extend_add` 0.2, `aura.duration_cap_add` 8.0 | Additive |
 | Overflow | `aura.overfill` 1.5 | Unique |
 | Slow Burn | `combo.timer_add` 1.0, `style.window_add` 1.0 | Additive |
-| Witness Protection | `witnessed.*` 2.0 / 2.5 | Unique (sets values) |
 | Not Today | `aura.refuse_down_per_section` 1 | Additive (charges per section) |
 
 - **Not Today**: when the player would be downed, has a charge left this section, and is READY (full meter), the whole meter is consumed (consistent with full-spend-only), health is set to *proposed* 50%, and a shockwave clears enemies within *proposed* `aura.not_today_radius_m` = 6. If the meter is not full, the down happens normally. Emit `not_today_triggered(p)`.
@@ -418,9 +428,11 @@ Each can be taken 3 times; effects apply once per rank.
 | Personal Space | Pure Aura pulses, knocking nearby enemies back. Wider and stronger per rank. | `aura.pulse_rank_add` 1 |
 | Untouchable | Take a third less damage during Pure Aura. Rank 3: immune. | `aura.resist_add` 0.33, `aura.immune` 1 |
 
-**Steroid mass** (`systems/juice.gd`): 1 to 100, 100 = Critical Mass. `juice.per_kill` 0.25, `per_captain` 1.5, `per_medal` 0.3, `per_flow_link` 0.5, `down_loss` 10, `damage_at_critical` 0.25 (scales with mass), `body_growth` 0.25. Body builds change at 25, 50, 75, 100.
+**Steroid mass** (`systems/juice.gd`): 1 to 100, 100 = Critical Mass. `juice.per_kill` 0.25, `per_captain` 1.5, `per_medal` 0.3, `per_flow_link` 0.5, `per_crate` 8 (green crate, once per player), `down_loss` 10, `damage_at_critical` 0.25 (scales with mass), `body_growth` 0.25. Body builds change at 25, 50, 75, 100.
 
 **Flow** (`systems/traversal.gd`): a stunt started within `traversal.flow_window_s` 2.5 of the last adds a link. Link n adds min((n-1) × `flow_mult_step`, `flow_mult_max` 3) to the multiplier, refills the combo timer, charges `flow_aura` × (n-1) and adds mass. Each rail or rope counts once per chain; slide into slide does not count. Reach grows × `flow_reach_mult` 1.6 during a chain. The combo timer waits on rails and ropes.
+
+**Falls** (`systems/landing.gd`, `movement.*`): landing faster than `fall_safe_mps` 14 costs a share of full health, linear up to 100% at `fall_lethal_mps` 30. Slide pressed within `fall_slide_window_s` 0.25 before touchdown or `fall_slide_grace_s` 0.1 after cancels it and slides. A press within `fall_mash_lock_s` 0.5 of the last one is ignored. Damage goes through `Player.take_damage`, so cards and aura apply. Emits `landed(player, impact_mps, share, clean)`.
 
 Tunables: `aura.pulse_interval_s` 2.5, `aura.pulse_radius_m` 6 (+`aura.pulse_radius_per_rank_m` 2), `aura.pulse_shove_mps` 10.
 
@@ -440,12 +452,13 @@ all players DOWNED or DEAD ──► RUN_FAILED
 - On DOWNED: combo resets (`combo_reset(p, "downed")`); aura meter is kept (no banking, nothing lost but the multiplier); active aura ends.
 - Downed players crawl slowly (*proposed* 1.0 m/s) and cannot fire.
 - Reviver must stay within *proposed* `player.revive_range_m` = 2.0; reviver cannot fire during the hold; interruption resets progress.
+- Backlog for co-op, not built (#69): the revive plays as an animation on both heroes, a mid-air clasped-forearm handshake that hauls the downed one up, in the spirit of the one in Predator. Our own choreography, timed to `player.revive_time_s`. The scoring handshake (§3) is separate.
 - Lost It All medal if the combo was 100+ when downed; villain gloats on PA.
 - Emits `player_downed(p, combo_count)`, `revive_started(reviver, p)`, `revive_cancelled(reviver, p)`, `player_revived(p, reviver)`, `player_died(p)`, `run_failed()`.
 
 ## 13. Medals
 
-Streak medals at every `combo.medal_every_kills` (5, 10, 15 ... unbounded), each +`combo.medal_mult_step` and a timing window (§2, §3). Optional names in `medals.named_streaks` (10 Warm-Up, 25 Brrrrrt, 50 Workplace Incident, 100 Mass Layoff, 250 Hiring Freeze, 500 Hostile Takeover). ≥ `medals.splash_threshold` (100) pops larger. Lost It All: downed on a 100+ streak.
+Streak medals at every `combo.medal_every_kills` (5, 10, 15 ... unbounded), each +`combo.medal_mult_step` and a timing window (§2, §3). Optional names in `medals.named_streaks` (10 Warm-Up, 25 Brrrrrt, 50 Workplace Incident, 100 Mass Layoff, 250 Hiring Freeze, 500 Hostile Takeover are older drafts). The highest is always Last Action Hero, now at 150 (#68). ≥ `medals.splash_threshold` (100) pops larger. Lost It All: downed on a 100+ streak.
 
 ## 14. Events signal bus
 
@@ -467,7 +480,6 @@ All on `Events` (autoload). Typed arguments; `p` = player peer id (int).
 | `aura_sync_formed` | group_id: int, players: Array[int] |
 | `aura_extended` | p: int, remaining: float |
 | `aura_ended` | p: int, kills_during: int, total_time: float |
-| `witnessed_changed` | p: int, watchers: int |
 | `running_penalty_changed` | p: int, active: bool |
 | `cowering_changed` | p: int, active: bool |
 | `medal_awarded` | p: int, medal_id: StringName, splash: bool |
@@ -491,6 +503,9 @@ All on `Events` (autoload). Typed arguments; `p` = player peer id (int).
 | `player_died` | p: int |
 | `not_today_triggered` | p: int |
 | `run_failed` / `run_completed` | (none) |
+| `settings_changed` | seat: int (local seat 0-3, -1 = whole PC), key: String |
+| `augment_container_opened` | p: Player |
+| `steroid_crate_taken` | p: Player, mass: float |
 | `pa_line_requested` | line_id: StringName |
 | `one_liner_said` | player, line (aura start and end only) |
 | `flow_chained` | player, links, names, gain |
@@ -499,4 +514,4 @@ All on `Events` (autoload). Typed arguments; `p` = player peer id (int).
 
 ## 15. Assumptions in this spec
 
-Every *proposed* key above, plus: one-liner "big kill" definition; cigar and joint sharing one key; squad-wide slow-mo; activator invulnerable during intro; no charging during aura; Overflow strength scaling and Deep Reserves end-shockwave scaling; Not Today requiring a full meter; per-player upgrade picks and stacking categories; aura panic radius and rally immunity; Witnessed rules for squads under 4; player-count scaling; respawn at the next lull; prop falloff and player damage. Each is listed in `10-open-questions.md` §2 for the director to confirm or cut.
+Every *proposed* key above, plus: one-liner "big kill" definition; cigar and joint sharing one key; squad-wide slow-mo; activator invulnerable during intro; no charging during aura; Overflow strength scaling and Deep Reserves end-shockwave scaling; Not Today requiring a full meter; per-player upgrade picks and stacking categories; aura panic radius and rally immunity; player-count scaling; respawn at the next lull; prop falloff and player damage. Each is listed in `10-open-questions.md` §2 for the director to confirm or cut.

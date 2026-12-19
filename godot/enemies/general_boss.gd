@@ -28,9 +28,7 @@ var _move_t := 0.0
 var _max_health := 1.0
 var _beam: MeshInstance3D
 var _beam_light: OmniLight3D
-var _bar_layer: CanvasLayer
-var _bar: ProgressBar
-var _bar_label: Label
+var _bar: BossBar
 var _slam_cd := 0.0
 var _charge_dir := Vector3.ZERO
 var _charge_hit := false
@@ -412,37 +410,13 @@ func _slam() -> void:
 
 # ------------------------------------------------------------------ health bar + death
 func _show_bar() -> void:
-	_bar_layer = CanvasLayer.new()
-	_bar_layer.layer = 5
-	add_child(_bar_layer)
-	var box := VBoxContainer.new()
-	box.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	box.position = Vector2(-300, 18)
-	box.custom_minimum_size = Vector2(600, 0)
-	_bar_layer.add_child(box)
-	_bar_label = Label.new()
-	_bar_label.text = "THE GENERAL (MUTATED)"
-	_bar_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_bar_label.add_theme_font_size_override("font_size", 22)
-	_bar_label.add_theme_color_override("font_color", Color(0.7, 1.0, 0.6))
-	box.add_child(_bar_label)
-	_bar = ProgressBar.new()
-	_bar.custom_minimum_size = Vector2(600, 18)
-	_bar.show_percentage = false
-	_bar.max_value = _max_health
-	_bar.value = health
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = Color(0.45, 0.9, 0.35)
-	_bar.add_theme_stylebox_override("fill", fill)
-	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color(0.1, 0.1, 0.1, 0.8)
-	_bar.add_theme_stylebox_override("background", bg)
-	box.add_child(_bar)
-
+	_bar = BossBar.new("THE GENERAL (MUTATED)")
+	add_child(_bar)
+	_update_bar()
 
 func _update_bar() -> void:
 	if _bar != null:
-		_bar.value = maxf(health, 0.0)
+		_bar.ratio = health / maxf(_max_health, 1.0)
 
 
 func _boss_die(instigator: Node, from_pos: Vector3, flags: int) -> void:
@@ -453,8 +427,9 @@ func _boss_die(instigator: Node, from_pos: Vector3, flags: int) -> void:
 	remove_from_group("enemies")
 	collision_layer = 0
 	collision_mask = 0
-	if _bar_layer != null:
-		_bar_layer.queue_free()
+	if _bar != null:
+		_bar.queue_free()
+		_bar = null
 	Events.enemy_killed.emit(self, instigator, true, GameConst.cause_from_flags(flags))
 	Events.hud_message.emit(null, "THE GENERAL: I... was... DECORATED...", 3.0)
 	Explosion.spawn_vfx(self, get_chest_position(), 4.0, Color(0.5, 1.0, 0.6), true)

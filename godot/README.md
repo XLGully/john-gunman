@@ -32,19 +32,21 @@ godot --headless --path godot -s res://tests/smoke_test.gd    # logic tests, pri
 | Q | Pure Aura. Works **only** when the meter is full |
 | E (tap) | one-liner (only after a big multi-kill: 6 kills in 2 s) |
 | E (hold) | cigar smoke break: 2.5 s light-up, holds the combo 8 s (bridges wave lulls), 15 s cooldown |
-| 3 | handshake (another player or the blue **friendly test dummy** at spawn within 2 m) |
+| F (or 3) | melee: a left hook, harder the more steroids you are on |
+| H | handshake (another player or the blue **friendly test dummy** at spawn within 2 m) |
 | (auto) | don't look at the explosion: an explosion within 12 m behind you that you don't turn toward for 1.5 s |
 | G | swap to the drum grenade launcher (pick it up in section 2, or from a captain) |
 | V | third-person over-the-shoulder (default) <-> first-person |
-| Esc / click | free / recapture the mouse |
+| Esc | pause menu: resume, restart, levels, settings, dev tweaks, main menu |
 | F1 | hide/show the controls overlay |
 | F5 | restart the run |
 | F7 | hot-reload `data/tuning.json` (picked upgrades are re-applied) |
 | Space (near a yellow rail) | grind it (+2 mult on kills while grinding); Space again hops off |
 | Space (at a rope end) | grab and swing (+3 mult); W/S pumps; Space lets go |
 | C / Ctrl | knee slide (+1 mult) |
-| F2 | level picker |
-| F3 | mute medal voice |
+| F2 | level list |
+| F6 | dev tweaks: every tuning number live, plus god mode, fill aura, skip wave |
+| F3 | voice lines on / off (off by default) |
 | F4 | hide / show medal and multiplier text |
 | F8 | debug: clear the current wave without credit (escape hatch if an enemy gets stuck) |
 
@@ -81,11 +83,12 @@ godot --headless --path godot -s res://tests/smoke_test.gd    # logic tests, pri
 | File | Owner | Notes |
 |---|---|---|
 | `data/tuning.json` | shared contract (Studio HQ) | read-only for code. F7 reloads it live |
-| `data/upgrades.json` | shared contract | the 16 cards; effects become Tuning modifiers |
+| `data/upgrades.json` | shared contract | the 29 cards; effects become Tuning modifiers |
 | `data/tuning_ext.json` | Engineering | keys the prototype needed that the contract does not have yet (handshake range, don't-look radius/time, wave sizes, medal ladder, ...). Merged **under** the contract, so if Studio HQ adds a key to `tuning.json`, that value wins. **Proposal: adopt these into tuning.json.** |
 
-How modifiers stack (`Tuning.apply_modifier`): a key that exists in tuning overrides it
-(e.g. Witness Protection); `*_mult` multiplies; `*_add` adds; anything else is set
+Dev tweaks (F6) sit on top of the files in memory and under upgrades. They are kept in `user://dev_tweaks.json`; the data files are never written. COPY CHANGES gives them as JSON.
+
+How modifiers stack (`Tuning.apply_modifier`): a key that exists in tuning overrides it; `*_mult` multiplies; `*_add` adds; anything else is set
 (e.g. `m60.pierce`).
 
 ## File map
@@ -96,14 +99,18 @@ main.tscn / main.gd      one tiny scene; main.gd builds environment, level, play
 autoload/tuning.gd       Tuning: dotted lookups (get_float("aura.capacity")), modifier layer, hot reload
 autoload/events.gd       Events: signal bus (every player signal carries the player)
 autoload/run_state.gd    RunState: section index, picked upgrades, upgrade offers
+autoload/settings.gd     Settings: preferences for this PC and per local seat, saved in user://
+ui/menu/                 main menu, pause, levels, settings, HUD layout, dev tweaks
+tests/menu_test.gd       clicks through every menu page (needs a renderer)
 upgrades/upgrade_pool.gd card pool: load, draw (no repeats), apply effects as modifiers
 player/player.gd         CharacterBody3D hero: movement, camera rig (3rd/1st person), aim ray,
-                         aura penalties, downed/revive, kill scoring, witnessed
+                         aura penalties, downed/revive, kill scoring
 weapons/m60.gd           hitscan, spread cone, tracers, muzzle flash, casings, recoil, upgrade hooks
 weapons/grenade_launcher.gd, grenade.gd   6-round drum, reloads, bounce grenades
 weapons/tracer.gd, casing.gd              cheap visual helpers
 systems/combo.gd         combo, multiplier ladder, style multiplier, medals
 systems/aura.gd          personal aura meter and blowout state machine
+systems/melee.gd         the left hook: reach, steroid damage, sounds (audio/melee)
 systems/style_actions.gd one-liner / cigar / handshake / don't-look detection, exposure
 systems/wave_director.gd triggers, waves, lulls, section flow, upgrade pick, finale
 systems/game_const.gd    physics layers and hit flags
@@ -179,7 +186,6 @@ Compatibility/llvmpipe was rendered).
 - **Grenade launcher**: bounce mode only (no impact toggle yet). Captains drop only the launcher, not aura.
 - **Incendiary**: burn damage over time on enemies and barrels, but no fire VFX.
 - **Cowering** uses a proxy rule: not firing for `movement.cower_grace_s` while a wave is active. There is no cover detection.
-- **Witnessed** is implemented, but it only matters with 2+ players.
 - **Prototype rules** (flag these if you disagree): you heal to full on every wave clear (the lull is a regroup); explosions don't hurt players (`explosions.player_damage_scale` = 0); solo players get up after `player.revive_time_s` when downed; Not Today needs a **full** meter (it keeps the "full-meter only" rule).
 - **Catwalk henchmen** in the cavern and section-2 gantries have no ramps by design. They shoot from above and can fall off. The far and upper cavern catwalks are about 40 m from the entrance, beyond `henchman.shoot_range_m` (35), so **walk into the cavern** to engage them.
 - **Crowds** overlap a little (no hard henchman-vs-henchman collision; see above). Real crowd avoidance (NavigationAgent RVO) is a later polish item.

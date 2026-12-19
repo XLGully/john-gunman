@@ -363,7 +363,6 @@ func _build_exit() -> void:
 	_box(geo, Vector3(5, 4, -113.75), Vector3(1, 8, 11.5), _m_wall)
 	_box(geo, Vector3(5, 3, -133), Vector3(1, 6, 27), _m_wall)
 	_box(geo, Vector3(-5, 3, -133), Vector3(1, 6, 27), _m_wall)
-	_box(geo, Vector3(0, 3, -147), Vector3(10, 6, 1), _m_wall)
 	var z := -122.0
 	while z > -144.0:
 		for side: float in [-1.0, 1.0]:
@@ -398,9 +397,9 @@ func _build_exit() -> void:
 	reveal_label.pixel_size = 0.008
 	reveal_label.outline_size = 10
 	reveal_label.modulate = Color(0.4, 1.0, 0.45)
-	reveal_label.position = Vector3(0, 3, -146.4)
 	reveal_label.visible = false
 	add_child(reveal_label)
+	_vault(Vector3(0, 0, -146.5), Vector3(9, 6, 9), Vector3(9, 6, 0.6))
 
 
 func open_door(door: Node3D) -> void:
@@ -416,7 +415,7 @@ func reveal() -> void:
 		tw.tween_property(final_door, "position:y", final_door.position.y + 7.0, 3.0).set_trans(Tween.TRANS_SINE)
 	if reveal_label != null:
 		reveal_label.visible = true
-	_light(Vector3(0, 3, -144), Color(0.3, 1.0, 0.4), 3.0, 14.0)
+	_light(Vector3(0, 3, -144), Color(1.0, 0.8, 0.45), 2.0, 14.0)
 
 
 # =========================================================== helpers

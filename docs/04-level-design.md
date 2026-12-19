@@ -222,7 +222,7 @@ Section total: 518 henchmen, 15 captains. Run total: 910 henchmen, 25 captains.
 
 ### Pacing check against the aura target
 
-At defaults a player fills the meter in 57-87 kills from an empty combo, and more with style actions. A 4-player squad killing about 935 enemies gives each player roughly 230 kills, of which the aura-time kills do not charge. That lands at about 2-3 activations per player per run, inside the target band (`aura.target_activations_per_run` = 3). Re-check after the first playtest.
+At defaults a player fills the meter in about 40 kills of one unbroken chain, and later when the combo breaks. A 4-player squad killing about 935 enemies gives each player roughly 230 kills, of which the aura-time kills do not charge. That lands at about 2-3 activations per player per run, inside the target band (`aura.target_activations_per_run` = 3). Re-check after the first playtest.
 
 ## Director sketch: approach to the final boss room (2026-12-14, not built yet)
 

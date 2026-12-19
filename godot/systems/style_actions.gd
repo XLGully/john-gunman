@@ -4,7 +4,7 @@ extends Node
 ## every medal) adds style.mult_bonus to the one combo multiplier. Outside a window they still play
 ## but score nothing.
 ##   E  Cigar      - lights up; exposed (cannot fire) for style.animation_s
-##   3  Handshake  - needs another player or a "handshake_partners" node (the test
+##   H  Handshake  - needs another player or a "handshake_partners" node (the test
 ##                   dummy) within style.handshake_range_m; counts for BOTH players
 ##   auto Don't-look - an explosion within style.dont_look_radius_m behind the view
 ##                   that the camera does not turn toward for style.dont_look_watch_s

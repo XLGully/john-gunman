@@ -5,36 +5,41 @@ extends CharacterBody3D
 ## reads input, owns the current camera and drives the HUD.
 ##
 ## Controls: WASD walk, Shift sprint, Space grab rail/rope (no roll), mouse look, LMB fire (hipfire
-## only - there is no aim-down-sights), Q Pure Aura (full meter only), 1/2/3 style
-## actions, G swap to the power weapon, V third-person <-> first-person.
+## only - there is no aim-down-sights), F or 3 melee, Q Pure Aura (full meter only), E cigar,
+## H handshake, G swap to the power weapon, V third-person <-> first-person.
 ##
 ## Camera: over-the-shoulder third-person by default; V swaps to first-person. The
 ## choice is an open design question, so both share one rig and one aim ray.
 
 # Presentation constants (feel of the camera rig, not gameplay numbers).
-const MOUSE_SENS := 0.0025
+const MOUSE_SENS := 0.0025  ## radians per pixel at sensitivity 1.0 (Settings, per seat)
 const PITCH_MIN := -1.25
 const PITCH_MAX := 1.2
 const HEAD_HEIGHT := 1.55
 const RECOIL_RECOVERY := 8.0
+const GUN_MOUNT := Vector3(0.52, -0.42, -0.35)  ## first person
+const GUN_JAB_M := 0.45                         ## first person: the gun is the fist
 
 var peer_id := 1
 var display_name := "John Gunman"  ## per player, so co-op can name each hero
 var is_local := true
+var seat := 0  ## which local seat (0-3) plays this hero; picks the Settings to use
 var input_enabled := true
 var require_mouse_capture := true
 var force_fire := false  ## autopilot / tests hold the trigger with this
-var god_mode := false    ## autopilot only
+var god_mode := false    ## autopilot and the dev tweaks panel
 var bot_move_dir := Vector3.ZERO  ## autopilot / future AI teammates: world-space walk direction (replaces WASD)
 
-var _quips := AuraQuips.new()
-var _last_medal_ms := -3000
 var combo: Combo
 var aura: Aura
 var style: StyleActions
+var melee: Melee
 var m60: M60
 var grenade_launcher: GrenadeLauncher
 var camera: Camera3D
+var base_fov := 75.0  ## before effects; AuraFx adds its punch on top
+var mouse_sens := MOUSE_SENS
+var invert_y := false
 
 var health := 100.0
 var downed := false
@@ -59,6 +64,7 @@ var _body_vis: Node3D
 var _glasses: Node3D
 var model: CommandoModel
 var juice: Juice
+var landing: Landing
 var traversal: Traversal
 var _weapon_mount: Node3D
 var _time_since_fire := 999.0
@@ -99,13 +105,14 @@ func _ready() -> void:
 	_fp_anchor.position = Vector3(0, 0.08, -0.15)
 	_pivot.add_child(_fp_anchor)
 	camera = Camera3D.new()
-	camera.fov = 75.0
 	camera.near = 0.05
 	_cam_arm.add_child(camera)
 	camera.current = is_local
+	_read_settings()
+	Events.settings_changed.connect(_on_settings_changed)
 
 	_weapon_mount = Node3D.new()
-	_weapon_mount.position = Vector3(0.52, -0.42, -0.35)
+	_weapon_mount.position = GUN_MOUNT
 	_pivot.add_child(_weapon_mount)
 	m60 = M60.new()
 	m60.owner_player = self
@@ -115,6 +122,9 @@ func _ready() -> void:
 	grenade_launcher.visible = false
 	_weapon_mount.add_child(grenade_launcher)
 	_mount_weapons()
+	melee = Melee.new()
+	melee.player = self
+	add_child(melee)
 
 	combo = Combo.new()
 	combo.owner_player = self
@@ -125,6 +135,9 @@ func _ready() -> void:
 	traversal = Traversal.new()
 	traversal.player = self
 	add_child(traversal)
+	landing = Landing.new()
+	landing.player = self
+	add_child(landing)
 	aura = Aura.new()
 	aura.owner_player = self
 	add_child(aura)
@@ -152,6 +165,19 @@ func _build_body() -> void:
 	_glasses = model.glasses
 
 
+func _on_settings_changed(changed_seat: int, _key: String) -> void:
+	if changed_seat == seat:
+		_read_settings()
+
+
+func _read_settings() -> void:
+	if is_local:
+		mouse_sens = MOUSE_SENS * float(Settings.get_player(seat, "mouse_sens"))
+		invert_y = Settings.get_player(seat, "invert_y")
+		base_fov = Settings.get_player(seat, "fov")
+	camera.fov = base_fov
+
+
 # ------------------------------------------------------------------ input
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_local or not input_enabled:
@@ -159,8 +185,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	var mm := event as InputEventMouseMotion
 	if mm != null:
 		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-			_yaw -= mm.relative.x * MOUSE_SENS
-			_pitch = clampf(_pitch - mm.relative.y * MOUSE_SENS, PITCH_MIN, PITCH_MAX)
+			_yaw -= mm.relative.x * mouse_sens
+			_pitch = clampf(_pitch - mm.relative.y * mouse_sens * (-1.0 if invert_y else 1.0), PITCH_MIN, PITCH_MAX)
 		return
 	if event.is_action_pressed("toggle_camera"):
 		toggle_camera()
@@ -173,6 +199,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("reload"):
 		if current_weapon == "m60":
 			m60.press_reload()
+	elif event.is_action_pressed("melee"):
+		melee.swing()
 	elif event.is_action_pressed("style_handshake"):
 		style.do_handshake()
 	elif event.is_action_pressed("swap_weapon"):
@@ -180,8 +208,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("roll"):
 		traversal.on_jump_pressed()  # grab a rail / rope, or hop off one (no combat roll)
 	elif event.is_action_pressed("slide"):
-		var mv := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
-		traversal.try_slide(global_basis.x * mv.x + global_basis.z * mv.y)
+		var mv := Pad.movement()
+		landing.press(global_basis.x * mv.x + global_basis.z * mv.y)
 
 
 func _mouse_ok() -> bool:
@@ -195,15 +223,29 @@ func _physics_process(delta: float) -> void:
 	var feel_dt := delta * aura.time_compensation()
 	_recoil_pitch = lerpf(_recoil_pitch, 0.0, minf(1.0, feel_dt * RECOIL_RECOVERY))
 	_recoil_yaw = lerpf(_recoil_yaw, 0.0, minf(1.0, feel_dt * RECOIL_RECOVERY))
+	if is_local and input_enabled and _mouse_ok() and not downed:
+		var turn := Pad.turn(feel_dt)
+		_yaw -= turn.x
+		_pitch = clampf(_pitch - turn.y, PITCH_MIN, PITCH_MAX)
 	rotation.y = _yaw + _recoil_yaw
 	_pivot.rotation.x = clampf(_pitch + _recoil_pitch, PITCH_MIN, PITCH_MAX)
 	_update_camera_shake(feel_dt)
 	_glasses.visible = aura.is_active()
+	# First-person presentation only. Use the live reload clock so jams, timing
+	# bonuses, weapon swaps and Pure Aura always return to the firing pose.
+	var drum := current_weapon == "gl"
+	var progress := grenade_launcher.reload_progress() if drum else m60.reload_progress()
+	var cant := smoothstep(0.0, 0.18, progress) - smoothstep(0.8, 1.0, progress)
+	var seating := sin(PI * clampf((progress - 0.74) / 0.16, 0.0, 1.0))
+	_weapon_mount.rotation = Vector3(0.13 * cant - 0.07 * seating, -0.15 * cant, (-0.48 if drum else 0.65) * cant)
+	_weapon_mount.position = GUN_MOUNT + Vector3(-0.2, 0.05, -GUN_JAB_M) * sin(melee.progress() * PI)
+	_weapon_mount.position += Vector3(-0.13, 0.065, 0.04) * cant + Vector3.UP * seating * 0.028
 	if is_local:
 		_body_vis.visible = not first_person and not _cam_arm.too_close
 
 	traversal.tick(delta)
 	if downed:
+		landing.reset()
 		traversal.force_exit()
 		m60.trigger_held = false
 		grenade_launcher.trigger_held = false
@@ -217,24 +259,25 @@ func _physics_process(delta: float) -> void:
 
 	var move := Vector2.ZERO
 	if is_local and input_enabled:
-		move = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+		move = Pad.movement()
 	var wish := global_basis.x * move.x + global_basis.z * move.y
 	if bot_move_dir != Vector3.ZERO:
 		wish = bot_move_dir
 	wish.y = 0.0
 	if wish.length() > 1.0:
 		wish = wish.normalized()
-	sprinting = is_local and input_enabled and Input.is_action_pressed("sprint") and wish.length() > 0.1
+	sprinting = is_local and input_enabled and Input.is_action_pressed("sprint") and wish.length() > 0.1 and not is_shooting()
 	var horizontal: Vector3
 	var tc := aura.time_compensation()  # Pure Aura slow-mo: hero keeps normal speed
 	if traversal.is_attached():  # grinding a rail / swinging on a rope moves us directly
 		_previous_tc = 1.0
 		traversal.attached_step(delta * tc, wish)
+		landing.track(delta * tc, 0.0)
 		_after_move(wish, delta)
 		return
 	var speed := Tuning.get_float("movement.sprint_speed" if sprinting else "movement.walk_speed")
 	# holding the trigger slows you down (last frame's trigger state; set below)
-	if m60.is_firing() or grenade_launcher.trigger_held:
+	if is_shooting():
 		speed *= Tuning.get_float("movement.firing_speed_mult")
 	speed *= Tuning.get_mod("movement.speed_mult", 1.0)
 	if sprinting:
@@ -270,10 +313,12 @@ func _physics_process(delta: float) -> void:
 		if velocity.y < 0.0:
 			gravity *= Tuning.get_float("movement.fall_gravity_mult")
 		velocity.y -= gravity * dt
+	var fall_mps := maxf(-velocity.y, 0.0)
 	velocity += push
 	velocity *= tc
 	move_and_slide()
 	velocity -= push * tc
+	landing.track(dt, fall_mps)
 	_after_move(wish, delta)
 
 
@@ -281,7 +326,7 @@ func _after_move(wish: Vector3, delta: float) -> void:
 	var want_fire := force_fire or (is_local and input_enabled and _mouse_ok() and Input.is_action_pressed("fire"))
 	m60.trigger_held = want_fire and current_weapon == "m60"
 	grenade_launcher.trigger_held = want_fire and current_weapon == "gl"
-	if want_fire and can_fire():
+	if (want_fire and can_fire()) or melee.is_swinging():
 		_time_since_fire = 0.0
 
 	_apply_aura_penalties(delta, wish)
@@ -340,15 +385,19 @@ func _nearest_enemy_direction() -> Vector3:
 
 # ------------------------------------------------------------------ actions
 func can_fire() -> bool:
-	return not downed and not style.is_exposed()
+	return not downed and not style.is_exposed() and not melee.is_swinging()
+
+
+## Trigger down on a gun that can fire (not mid-reload). Slows him, and rules out sprinting.
+func is_shooting() -> bool:
+	return can_fire() and (m60.is_firing() or (grenade_launcher.trigger_held and not grenade_launcher.is_reloading()))
 
 
 func try_activate_aura() -> bool:
 	if downed:
 		return false
 	if aura.try_activate():
-		if m60.reloading:
-			m60.refill()  # no fumbling with belts during the blowout
+		m60.refill()  # unlimited from here: an empty belt must not lock the gun, in hand or not
 		Events.one_liner_said.emit(self, _quips.pick(true))
 		return true
 	Events.hud_message.emit(self, "Aura not full yet", 1.0)
@@ -516,52 +565,32 @@ func health_ratio() -> float:
 	return clampf(health / maxf(Tuning.get_float("player.health"), 1.0), 0.0, 1.0)
 
 
-## Witnessed: combo gains are multiplied while teammates have you on screen.
-func get_witnessed_mult() -> float:
-	var watchers := 0
-	for n in get_tree().get_nodes_in_group("players"):
-		var p := n as Player
-		if p == null or p == self or p.downed:
-			continue
-		if p.camera.is_position_in_frustum(get_chest_position()):
-			watchers += 1
-	if watchers >= 3:
-		return Tuning.get_float("witnessed.all_watching_mult")
-	if watchers >= 1:
-		return Tuning.get_float("witnessed.one_watching_mult")
-	return 1.0
-
-
 # ------------------------------------------------------------------ economy
+var _quips := AuraQuips.new()
+
+
 func _on_enemy_killed(_enemy: Node3D, killer: Node, is_captain: bool, cause: String) -> void:
 	if killer != self:
 		return
+	if is_local and not downed and not aura.is_active():
+		var quip := _quips.blast_line(cause, Time.get_ticks_msec())
+		if not quip.is_empty():
+			Events.one_liner_said.emit(self, quip)
 	var base := Tuning.get_float("combo.score_captain" if is_captain else "combo.score_henchman")
 	if cause == "prop":
 		base *= Tuning.get_float("combo.score_prop_kill_bonus")
 	elif cause == "headshot":
 		base *= Tuning.get_float("combo.score_headshot_bonus")
-	last_kill_score = combo.register_kill(base) * get_witnessed_mult()
+	elif cause == "melee":
+		base *= Tuning.get_float("combo.score_melee_bonus")
+	last_kill_score = combo.register_kill(base)
 	aura.add_charge(last_kill_score)
 	aura.on_kill()
 	juice.add(Tuning.get_float("juice.per_captain" if is_captain else "juice.per_kill"))
-	if cause in ["grenade", "prop", "explosive_tip"]:
-		# Let every kill in this blast register before checking for a medal.
-		_try_blast_quip.call_deferred(cause)
-
-
-func _try_blast_quip(cause: String) -> void:
-	var now := Time.get_ticks_msec()
-	if downed or aura.is_active() or now - _last_medal_ms < 3000:
-		return
-	var line := _quips.blast_line(cause, now)
-	if not line.is_empty():
-		Events.one_liner_said.emit(self, line)
 
 
 func _on_medal(p: Node, _medal: String, _big: bool) -> void:
 	if p == self:
-		_last_medal_ms = Time.get_ticks_msec()
 		juice.add(Tuning.get_float("juice.per_medal"))
 
 
@@ -650,5 +679,6 @@ func _fell_into_void() -> void:
 	combo.reset()
 	global_position = checkpoint
 	velocity = Vector3.ZERO
+	landing.reset()
 	Events.player_downed.emit(self)
 	Events.hud_message.emit(self, "Fell into the void. Combo lost.", 2.0)

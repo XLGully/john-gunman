@@ -1,155 +1,162 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=17 format=3]
 
-[ext_resource type="Script" path="res://world/kit/kit_section.gd" id="1_i8o22"]
-[ext_resource type="PackedScene" path="res://world/kit/pieces/tunnel.tscn" id="2_2v3yo"]
-[ext_resource type="PackedScene" path="res://world/kit/pieces/player_start.tscn" id="3_n16g0"]
-[ext_resource type="PackedScene" path="res://world/kit/pieces/pit_room.tscn" id="4_gyjxv"]
-[ext_resource type="PackedScene" path="res://world/kit/pieces/gantry.tscn" id="5_2f7id"]
-[ext_resource type="PackedScene" path="res://world/kit/pieces/stairs.tscn" id="6_pdgix"]
-[ext_resource type="PackedScene" path="res://world/kit/pieces/rope_gap.tscn" id="7_1xrnu"]
-[ext_resource type="PackedScene" path="res://world/kit/pieces/element_cell.tscn" id="8_bbbd8"]
-[ext_resource type="PackedScene" path="res://world/kit/pieces/gas_tank.tscn" id="9_osjia"]
-[ext_resource type="PackedScene" path="res://world/kit/pieces/crates.tscn" id="10_y6c6y"]
-[ext_resource type="PackedScene" path="res://world/kit/pieces/wave_zone.tscn" id="11_mvmne"]
-[ext_resource type="PackedScene" path="res://world/kit/pieces/enemy_door.tscn" id="12_xgbk7"]
-[ext_resource type="PackedScene" path="res://world/kit/pieces/blast_door.tscn" id="13_hrg0o"]
-[ext_resource type="PackedScene" path="res://world/kit/pieces/section_in.tscn" id="14_1x727"]
-[ext_resource type="PackedScene" path="res://world/kit/pieces/section_out.tscn" id="15_0j035"]
+[ext_resource type="Script" path="res://world/kit/kit_section.gd" id="1_2v3yo"]
+[ext_resource type="PackedScene" path="res://world/kit/pieces/tunnel.tscn" id="2_n16g0"]
+[ext_resource type="PackedScene" path="res://world/kit/pieces/player_start.tscn" id="3_gyjxv"]
+[ext_resource type="PackedScene" path="res://world/kit/pieces/pit_room.tscn" id="4_2f7id"]
+[ext_resource type="PackedScene" path="res://world/kit/pieces/gantry.tscn" id="5_pdgix"]
+[ext_resource type="PackedScene" path="res://world/kit/pieces/stairs.tscn" id="6_1xrnu"]
+[ext_resource type="PackedScene" path="res://world/kit/pieces/rope_gap.tscn" id="7_bbbd8"]
+[ext_resource type="PackedScene" path="res://world/kit/pieces/element_cell.tscn" id="8_osjia"]
+[ext_resource type="PackedScene" path="res://world/kit/pieces/gas_tank.tscn" id="9_y6c6y"]
+[ext_resource type="PackedScene" path="res://world/kit/pieces/crates.tscn" id="10_mvmne"]
+[ext_resource type="PackedScene" path="res://world/kit/pieces/wave_zone.tscn" id="11_xgbk7"]
+[ext_resource type="PackedScene" path="res://world/kit/pieces/enemy_door.tscn" id="12_hrg0o"]
+[ext_resource type="PackedScene" path="res://world/kit/pieces/steroid_crate.tscn" id="13_1x727"]
+[ext_resource type="PackedScene" path="res://world/kit/pieces/blast_door.tscn" id="14_0j035"]
+[ext_resource type="PackedScene" path="res://world/kit/pieces/section_in.tscn" id="15_82j40"]
+[ext_resource type="PackedScene" path="res://world/kit/pieces/section_out.tscn" id="16_68xg3"]
 
 [node name="4Gangwaysandropes" type="Node3D"]
-script = ExtResource("1_i8o22")
-title = "4: Gangways and ropes"
+script = ExtResource("1_2v3yo")
+title = "Gangways and ropes"
 intro_text = "SPACE grabs a rope or a railing. Do not look down. It will look back."
 
-[node name="Tunnel" parent="." instance=ExtResource("2_2v3yo")]
+[node name="Tunnel" parent="." instance=ExtResource("2_n16g0")]
 
-[node name="Playerstart" parent="." instance=ExtResource("3_n16g0")]
+[node name="Playerstart" parent="." instance=ExtResource("3_gyjxv")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -3)
 
-[node name="Pitroom" parent="." instance=ExtResource("4_gyjxv")]
+[node name="Pitroom" parent="." instance=ExtResource("4_2f7id")]
 transform = Transform3D(1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, 1, 0, 0, -12)
 depth = 12
 height = 20
 pit_start = 4
 
-[node name="Gantry" parent="." instance=ExtResource("5_2f7id")]
+[node name="Gantry" parent="." instance=ExtResource("5_pdgix")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -12, 4, -26)
 cells = 6
 legs = 4
 
-[node name="Gantry2" parent="." instance=ExtResource("5_2f7id")]
+[node name="Gantry2" parent="." instance=ExtResource("5_pdgix")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -12, 4, -46)
 cells = 6
 legs = 4
 
-[node name="Stairs" parent="." instance=ExtResource("6_pdgix")]
+[node name="Stairs" parent="." instance=ExtResource("6_1xrnu")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 0, -16)
 
-[node name="Ropegap" parent="." instance=ExtResource("7_1xrnu")]
+[node name="Ropegap" parent="." instance=ExtResource("7_bbbd8")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 4, -28)
 hanger = 6.5
 
-[node name="Gantry3" parent="." instance=ExtResource("5_2f7id")]
+[node name="Gantry3" parent="." instance=ExtResource("5_pdgix")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 4, -36)
 cells = 2
 
-[node name="Stairs2" parent="." instance=ExtResource("6_pdgix")]
+[node name="Stairs2" parent="." instance=ExtResource("6_1xrnu")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 4, -48)
 down = true
 
-[node name="Stairs3" parent="." instance=ExtResource("6_pdgix")]
+[node name="Stairs3" parent="." instance=ExtResource("6_1xrnu")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 0, -16)
 
-[node name="Ropegap2" parent="." instance=ExtResource("7_1xrnu")]
+[node name="Ropegap2" parent="." instance=ExtResource("7_bbbd8")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 4, -28)
 hanger = 6.5
 
-[node name="Gantry4" parent="." instance=ExtResource("5_2f7id")]
+[node name="Gantry4" parent="." instance=ExtResource("5_pdgix")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 4, -36)
 cells = 2
 
-[node name="Stairs4" parent="." instance=ExtResource("6_pdgix")]
+[node name="Stairs4" parent="." instance=ExtResource("6_1xrnu")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 4, -48)
 down = true
 
-[node name="Stairs5" parent="." instance=ExtResource("6_pdgix")]
+[node name="Stairs5" parent="." instance=ExtResource("6_1xrnu")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 2, 4, -24)
 
-[node name="Gantry5" parent="." instance=ExtResource("5_2f7id")]
+[node name="Gantry5" parent="." instance=ExtResource("5_pdgix")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 4, 8, -14)
 cells = 2
 
-[node name="Gantry6" parent="." instance=ExtResource("5_2f7id")]
+[node name="Gantry6" parent="." instance=ExtResource("5_pdgix")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 8, -16)
 cells = 4
 
-[node name="Ropegap3" parent="." instance=ExtResource("7_1xrnu")]
+[node name="Ropegap3" parent="." instance=ExtResource("7_bbbd8")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 8, -32)
 hanger = 2.5
 
-[node name="Gantry7" parent="." instance=ExtResource("5_2f7id")]
+[node name="Gantry7" parent="." instance=ExtResource("5_pdgix")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 8, -40)
 cells = 1
 
-[node name="Stairs6" parent="." instance=ExtResource("6_pdgix")]
+[node name="Stairs6" parent="." instance=ExtResource("6_1xrnu")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 8, -42)
 down = true
 
-[node name="Elementcell" parent="." instance=ExtResource("8_bbbd8")]
+[node name="Elementcell" parent="." instance=ExtResource("8_osjia")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0, -25.5)
 
-[node name="Elementcell2" parent="." instance=ExtResource("8_bbbd8")]
+[node name="Elementcell2" parent="." instance=ExtResource("8_osjia")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0, -51)
 
-[node name="Elementcell3" parent="." instance=ExtResource("8_bbbd8")]
+[node name="Elementcell3" parent="." instance=ExtResource("8_osjia")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, -51.6)
 
-[node name="Elementcell4" parent="." instance=ExtResource("8_bbbd8")]
+[node name="Elementcell4" parent="." instance=ExtResource("8_osjia")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 4, -46)
 
-[node name="Gastank" parent="." instance=ExtResource("9_osjia")]
+[node name="Gastank" parent="." instance=ExtResource("9_y6c6y")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -48)
 
-[node name="Crates" parent="." instance=ExtResource("10_y6c6y")]
+[node name="Crates" parent="." instance=ExtResource("10_mvmne")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, -21)
 
-[node name="Crates2" parent="." instance=ExtResource("10_y6c6y")]
+[node name="Crates2" parent="." instance=ExtResource("10_mvmne")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 10, 0, -57)
 
-[node name="Fightzone" parent="." instance=ExtResource("11_mvmne")]
+[node name="Fightzone" parent="." instance=ExtResource("11_xgbk7")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -15)
 zone_name = "THE GANGWAYS"
 henchmen = PackedInt32Array(16, 22, 26)
 captains = PackedInt32Array(1, 1, 2)
 zone_size = Vector3(24, 4, 2)
 
-[node name="Enemydoor" parent="." instance=ExtResource("12_xgbk7")]
+[node name="Enemydoor" parent="." instance=ExtResource("12_hrg0o")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -12, 0, -54)
 
-[node name="Enemydoor2" parent="." instance=ExtResource("12_xgbk7")]
+[node name="Enemydoor2" parent="." instance=ExtResource("12_hrg0o")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -12, 4, -46)
 
-[node name="Enemydoor3" parent="." instance=ExtResource("12_xgbk7")]
+[node name="Enemydoor3" parent="." instance=ExtResource("12_hrg0o")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -8, 0, -60)
 
-[node name="Enemydoor4" parent="." instance=ExtResource("12_xgbk7")]
+[node name="Enemydoor4" parent="." instance=ExtResource("12_hrg0o")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 12, 0, -54)
 
-[node name="Enemydoor5" parent="." instance=ExtResource("12_xgbk7")]
+[node name="Enemydoor5" parent="." instance=ExtResource("12_hrg0o")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 12, 4, -46)
 
-[node name="Enemydoor6" parent="." instance=ExtResource("12_xgbk7")]
+[node name="Enemydoor6" parent="." instance=ExtResource("12_hrg0o")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 8, 0, -60)
 
-[node name="Blastdoor" parent="." instance=ExtResource("13_hrg0o")]
+[node name="Steroidcrate" parent="." instance=ExtResource("13_1x727")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -3.2, 8, -13)
+
+[node name="Steroidcrate2" parent="." instance=ExtResource("13_1x727")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 5.4, 0, -58.8)
+
+[node name="Blastdoor" parent="." instance=ExtResource("14_0j035")]
 transform = Transform3D(1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, 1, -4.196293e-06, 0, -60)
 
-[node name="Tunnel2" parent="." instance=ExtResource("2_2v3yo")]
+[node name="Tunnel2" parent="." instance=ExtResource("2_n16g0")]
 transform = Transform3D(1, 0, 1.7484555e-07, 0, 1, 0, -1.7484555e-07, 0, 1, -4.196293e-06, 0, -60)
 cells = 2
 
-[node name="Sectionin" parent="." instance=ExtResource("14_1x727")]
+[node name="Sectionin" parent="." instance=ExtResource("15_82j40")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
 
-[node name="Sectionout" parent="." instance=ExtResource("15_0j035")]
+[node name="Sectionout" parent="." instance=ExtResource("16_68xg3")]
 transform = Transform3D(1, 0, 1.7484555e-07, 0, 1, 0, -1.7484555e-07, 0, 1, -5.5950577e-06, 0, -68)

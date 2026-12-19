@@ -153,6 +153,15 @@ func try_slide(wish: Vector3) -> bool:
 	return true
 
 
+## Touchdown slide (Landing): goes off even from an unfinished slide or cooldown, and
+## forwards if he wasn't steering.
+func landing_slide(wish: Vector3) -> bool:
+	if mode == Mode.SLIDE:
+		_exit()
+	_cooldown = 0.0
+	return try_slide(wish) or try_slide(_facing())
+
+
 func _facing() -> Vector3:
 	var f := -player.global_basis.z
 	return Vector3(f.x, 0, f.z).normalized()
@@ -223,7 +232,8 @@ func force_exit() -> void:
 
 
 # ------------------------------------------------------------------ grind
-func _try_grind() -> bool:
+## The rail SPACE would take from here: {rail, s, dir, speed}, or {} when none will have you.
+func _grind_target() -> Dictionary:
 	var best: GrindRail = null
 	var best_d := Tuning.get_float("traversal.grind_snap_m") * _reach_mult()
 	var best_s := 0.0
@@ -239,23 +249,31 @@ func _try_grind() -> bool:
 			best = r
 			best_s = s
 	if best == null:
-		return false
+		return {}
 	var face := -player.global_basis.z
 	var dir := 1.0 if face.dot(best.tangent_at(best_s)) >= 0.0 else -1.0
 	var tangent := best.tangent_at(best_s) * dir
 	var approach := player.velocity.dot(tangent) / player.aura.time_compensation()
 	if tangent.y > 0.0 and approach < Tuning.get_float("traversal.grind_uphill_entry_mps"):
-		return false
-	_grind_speed = minf(maxf(approach, 0.0), Tuning.get_float("traversal.grind_max_speed_mps"))
+		return {}
+	var speed := minf(maxf(approach, 0.0), Tuning.get_float("traversal.grind_max_speed_mps"))
 	if tangent.y < 0.0:
-		_grind_speed = maxf(_grind_speed, Tuning.get_float("traversal.grind_min_speed_mps"))
-	elif tangent.y == 0.0 and _grind_speed < Tuning.get_float("traversal.grind_min_speed_mps"):
+		speed = maxf(speed, Tuning.get_float("traversal.grind_min_speed_mps"))
+	elif tangent.y == 0.0 and speed < Tuning.get_float("traversal.grind_min_speed_mps"):
+		return {}
+	return {"rail": best, "s": best_s, "dir": dir, "speed": speed}
+
+
+func _try_grind() -> bool:
+	var to := _grind_target()
+	if to.is_empty():
 		return false
 	# Only now let go of the rail he may already be on: a refused transfer must not drop him.
-	_rail = best
-	_rail_s = best_s
-	_rail_dir = dir
-	player.velocity = tangent * _grind_speed
+	_rail = to["rail"]
+	_rail_s = to["s"]
+	_rail_dir = to["dir"]
+	_grind_speed = to["speed"]
+	player.velocity = _rail.tangent_at(_rail_s) * _rail_dir * _grind_speed
 	_enter(Mode.GRIND)
 	return true
 
@@ -285,7 +303,7 @@ func _grind_step(dt: float) -> void:
 
 
 # ------------------------------------------------------------------ swing
-func _try_swing(facing_only: bool = false) -> bool:
+func _swing_target(facing_only: bool = false) -> SwingRope:
 	var chest := player.global_position + Vector3.UP * 1.2
 	for n in player.get_tree().get_nodes_in_group("swing_ropes"):
 		var r := n as SwingRope
@@ -295,15 +313,22 @@ func _try_swing(facing_only: bool = false) -> bool:
 		if facing_only and Vector2(to.x, to.z).normalized().dot(Vector2(-player.global_basis.z.x, -player.global_basis.z.z)) < 0.5:
 			continue
 		if r.end_position().distance_to(chest) <= Tuning.get_float("traversal.rope_grab_m") * _reach_mult():
-			_rope = r
-			var hang := player.global_position + Vector3.UP * 1.9 - r.anchor()
-			_swing_pos = hang.normalized() * r.rope_length
-			r.set_hand(r.anchor() + _swing_pos)  # taken: one player per rope
-			_swing_vel = Vector3(player.velocity.x, 0, player.velocity.z) * 1.2
-			_swing_t = 0.0
-			_enter(Mode.SWING)
-			return true
-	return false
+			return r
+	return null
+
+
+func _try_swing(facing_only: bool = false) -> bool:
+	var r := _swing_target(facing_only)
+	if r == null:
+		return false
+	_rope = r
+	var hang := player.global_position + Vector3.UP * 1.9 - r.anchor()
+	_swing_pos = hang.normalized() * r.rope_length
+	r.set_hand(r.anchor() + _swing_pos)  # taken: one player per rope
+	_swing_vel = Vector3(player.velocity.x, 0, player.velocity.z) * 1.2
+	_swing_t = 0.0
+	_enter(Mode.SWING)
+	return true
 
 
 func _swing_step(dt: float, wish: Vector3) -> void:
@@ -335,8 +360,6 @@ func _enter(m: Mode) -> void:
 	_push_bonus()
 	player.combo.stunt_hold = is_attached()
 	_link_flow(m)
-	if flow_links() < 2:
-		Events.hud_message.emit(player, "%s!  +%s MULT" % [MODE_NAMES[m], _fmt(current_bonus())], 1.2)
 
 
 func _dismount(launch: bool) -> void:
@@ -363,7 +386,3 @@ func _exit() -> void:
 func _push_bonus() -> void:
 	player.combo.traversal_bonus = current_bonus()
 	player.combo.notify_changed()
-
-
-static func _fmt(v: float) -> String:
-	return str(int(v)) if is_equal_approx(v, roundf(v)) else "%.1f" % v

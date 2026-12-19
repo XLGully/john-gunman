@@ -13,14 +13,15 @@ var players_root: Node3D
 var local_player: Player
 
 ## Level registry. Each entry's script extends LevelBuilder and overrides build().
-## Pick at start (menu), with F2 any time, or `-- --level=<id>` on the command line.
+## Kit levels take their number from their file name (01-11); these carry on from there.
+## Pick from the main menu, with F2 any time, or `-- --level=<id>` on the command line.
 const LEVELS: Array[Dictionary] = [
-	{"id": "original", "name": "Original: CERN run", "script": "res://world/level_builder.gd"},
-	{"id": "ring", "name": "A: The Ring", "script": "res://world/levels/level_ring.gd"},
-	{"id": "plaza", "name": "B: The Plaza", "script": "res://world/levels/level_plaza.gd"},
-	{"id": "collider", "name": "C: The Collider", "script": "res://world/levels/level_collider.gd"},
+	{"id": "original", "number": 12, "name": "CERN run", "script": "res://world/level_builder.gd"},
+	{"id": "ring", "number": 13, "name": "The Ring", "script": "res://world/levels/level_ring.gd"},
+	{"id": "plaza", "number": 14, "name": "The Plaza", "script": "res://world/levels/level_plaza.gd"},
+	{"id": "collider", "number": 15, "name": "The Collider", "script": "res://world/levels/level_collider.gd"},
 ]
-var _picker: CanvasLayer
+var menu: GameMenu
 
 
 func _ready() -> void:
@@ -63,10 +64,21 @@ func _ready() -> void:
 	add_child(announcer)
 	announcer.bind_player(local_player)
 
+	menu = GameMenu.new()
+	menu.name = "Menu"
+	menu.player = local_player
+	menu.hud = hud
+	menu.levels = _all_levels()
+	menu.level_chosen.connect(_start_selected)
+	menu.restart_requested.connect(_restart)
+	menu.main_menu_requested.connect(_load_level.bind(""))
+	menu.cheat_requested.connect(_cheat)
+	add_child(menu)
+
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	Events.hud_message.emit(null, level.intro_text, 4.0)
 	if RunState.level_id == "" and not OS.get_cmdline_user_args().has("--autopilot"):
-		_show_level_picker()
+		menu.open("main")
 
 	if OS.get_cmdline_user_args().has("--autopilot"):
 		var ap: Node = (load("res://tests/autopilot.gd") as GDScript).new()
@@ -82,6 +94,7 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	Engine.time_scale = 1.0
 	ProceduralSfx.clear_cache()
+	AugmentIcons.clear_cache()
 
 
 ## Co-op seam: every player is spawned through here and joins the "players" group.
@@ -98,7 +111,7 @@ func spawn_player(peer_id: int, pos: Vector3, is_local: bool) -> Player:
 	return p
 
 
-## Grind rails and swing ropes for this level (res://data/stunts.json).
+## Grind rails, swing ropes and steroid crates for this level (res://data/stunts.json).
 func _place_stunts(id: String) -> void:
 	var f := FileAccess.open("res://data/stunts.json", FileAccess.READ)
 	var d: Variant = JSON.parse_string(f.get_as_text()) if f != null else null
@@ -125,6 +138,11 @@ func _place_stunts(id: String) -> void:
 		rope.rope_length = float(r[3])
 		level.add_child(rope)
 		rope.global_position = Vector3(r[0], r[1], r[2])
+	for c: Variant in entry.get("steroid_crates", []):
+		var crate := SteroidCrate.new()
+		level.add_child(crate)
+		crate.global_position = Vector3(c[0], c[1], c[2])
+		crate.rotation.y = deg_to_rad(float(c[3]))
 
 
 func _resolve_level_id() -> void:
@@ -142,100 +160,59 @@ func _level_entry() -> Dictionary:
 	return LEVELS[0]
 
 
-func _load_level(id: String) -> void:
-	RunState.level_id = id
-	Engine.time_scale = 1.0
-	get_tree().reload_current_scene()
-
-
-func _show_level_picker() -> void:
-	if _picker != null:
-		return
-	get_tree().paused = true
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	_picker = CanvasLayer.new()
-	_picker.layer = 100
-	_picker.process_mode = Node.PROCESS_MODE_ALWAYS
-	add_child(_picker)
-	var bg := ColorRect.new()
-	bg.color = Color(0, 0, 0, 0.8)
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_picker.add_child(bg)
-	var box := VBoxContainer.new()
-	box.custom_minimum_size = Vector2(920, 0)
-	box.add_theme_constant_override("separation", 16)
-	var scroll := ScrollContainer.new()
-	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 60)
-	_picker.add_child(scroll)
-	var mid := CenterContainer.new()
-	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	mid.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.add_child(mid)
-	mid.add_child(box)
-	var title := Label.new()
-	title.text = "JOHN GUNMAN\nPICK A LEVEL  (F2 to come back here)"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 28)
-	box.add_child(title)
-	if not RunState.carried.is_empty():
-		var fresh := Button.new()
-		fresh.text = "CARRYING %d UPGRADE%s  -  click to start fresh" % [RunState.carried.size(), "" if RunState.carried.size() == 1 else "S"]
-		fresh.add_theme_font_size_override("font_size", 20)
-		fresh.pressed.connect(func() -> void:
-			RunState.start_fresh()
-			fresh.disabled = true
-			fresh.text = "Starting fresh from the next level you pick")
-		box.add_child(fresh)
-	var all: Array[Dictionary] = LEVELS.duplicate()
-	all.append_array(KitLevel.find_levels())
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 16)
-	grid.add_theme_constant_override("v_separation", 12)
-	box.add_child(grid)
-	for i in range(all.size()):
-		var e: Dictionary = all[i]
-		var b := Button.new()
-		b.custom_minimum_size = Vector2(452, 0)
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.text = "%d   %s" % [i + 1, e["name"]]
-		b.add_theme_font_size_override("font_size", 24)
-		var id: String = e["id"]
-		var ev := InputEventKey.new()
-		ev.physical_keycode = KEY_1 + i
-		if i < 9:
-			var sc := Shortcut.new()
-			sc.events = [ev]
-			b.shortcut = sc
-		b.pressed.connect(_start_selected.bind(id))
-		grid.add_child(b)
+## Every level in number order. Levels saved without a number come last.
+func _all_levels() -> Array[Dictionary]:
+	var out: Array[Dictionary] = LEVELS.duplicate()
+	out.append_array(KitLevel.find_levels())
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var na: int = a["number"] if a["number"] > 0 else 9999
+		var nb: int = b["number"] if b["number"] > 0 else 9999
+		return na < nb if na != nb else str(a["name"]) < str(b["name"]))
+	return out
 
 
 func _start_selected(id: String) -> void:
 	const Briefing = preload("res://ui/opening_briefing.gd")
 	if id == "original" and ResourceLoader.exists(Briefing.TRACK):
-		_picker.hide()
-		_picker.process_mode = Node.PROCESS_MODE_DISABLED
+		menu.hide()
+		menu.process_mode = Node.PROCESS_MODE_DISABLED
 		var intro := Briefing.new()
+		intro.completed.connect(_load_level.bind(id), CONNECT_ONE_SHOT)
 		add_child(intro)
-		await intro.completed
+	else:
+		_load_level(id)
+
+
+## "" goes back to the main menu.
+func _load_level(id: String) -> void:
+	RunState.level_id = id
+	_restart()
+
+
+func _restart() -> void:
+	Engine.time_scale = 1.0
 	get_tree().paused = false
-	_load_level(id)
+	get_tree().reload_current_scene()
+
+
+## Dev tweaks panel. These change the match, so online they are the host's to grant.
+func _cheat(id: String) -> void:
+	match id:
+		"god_on", "god_off":
+			local_player.god_mode = id == "god_on"
+		"aura":
+			local_player.aura.add_charge(1.0e9)
+		"launcher":
+			local_player.give_grenade_launcher()
+		"skip_wave":
+			director.debug_clear_wave()
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	var key := event as InputEventKey
-	if key != null and key.pressed and not key.echo:
-		if key.physical_keycode == KEY_F2:
-			_show_level_picker()
-			return
-	if _picker != null:
+	if menu.is_open():
 		return
-	if event.is_action_pressed("release_mouse"):
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	elif event.is_action_pressed("restart_run"):
-		Engine.time_scale = 1.0
-		get_tree().reload_current_scene()
+	if event.is_action_pressed("restart_run"):
+		_restart()
 	elif event.is_action_pressed("reload_tuning"):
 		Tuning.reload()
 		Events.hud_message.emit(null, "Tuning reloaded from data/tuning.json", 2.0)
@@ -293,7 +270,7 @@ func _spawn_dummy_ally(pos: Vector3) -> void:
 	mi.position.y = 0.925
 	d.add_child(mi)
 	var l := Label3D.new()
-	l.text = "FRIENDLY TEST DUMMY\npress 3 for a handshake"
+	l.text = "FRIENDLY TEST DUMMY\npress H for a handshake"
 	l.font_size = 32
 	l.pixel_size = 0.005
 	l.outline_size = 6

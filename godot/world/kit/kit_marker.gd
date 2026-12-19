@@ -16,6 +16,8 @@ enum Kind {
 	SECTION_IN,    ## where this section joins the one before
 	SECTION_OUT,   ## where the next section joins on
 	CHECKPOINT,    ## where players come back after a fall during this fight (else: the fight zone)
+	STEROIDS,      ## small green crate: a dose of mass for every player
+	AUGMENT,       ## the container with the end-of-level augment (else: just inside the last SECTION_OUT)
 }
 
 @export var kind: Kind = Kind.WAVE_ZONE:
@@ -58,7 +60,7 @@ func _validate_property(property: Dictionary) -> void:
 		property["usage"] = PROPERTY_USAGE_STORAGE
 	if property["name"] == "hold_ledge" and kind != Kind.ENEMY_DOOR:
 		property["usage"] = PROPERTY_USAGE_STORAGE
-	if property["name"] == "section" and [Kind.PLAYER_START, Kind.WEAPON, Kind.BOSS_START, Kind.SECTION_IN, Kind.SECTION_OUT].has(kind):
+	if property["name"] == "section" and [Kind.PLAYER_START, Kind.WEAPON, Kind.BOSS_START, Kind.SECTION_IN, Kind.SECTION_OUT, Kind.STEROIDS, Kind.AUGMENT].has(kind):
 		property["usage"] = PROPERTY_USAGE_STORAGE
 
 
@@ -98,6 +100,15 @@ func _build() -> void:
 			_cyl(Vector3(0, 0.05, 0), 1.6, 0.1, "marker", false, Basis.IDENTITY, 12)
 			_arrow(0.12, 1.2)
 			_label(Vector3(0, 1.6, 0), "CHECKPOINT %d" % section, 0.0, 60, Color(0.4, 1.0, 0.5), true)
+		Kind.STEROIDS:
+			_box(Vector3(0, 0.22, 0), Vector3(0.86, 0.44, 0.54), "marker", false)
+			_arrow(0.05, 0.9)
+			_label(Vector3(0, 1.3, 0), "STEROIDS", 0.0, 56, Color(0.4, 1.0, 0.5), true)
+		Kind.AUGMENT:
+			_box(Vector3(0, 1.6, 0), Vector3(4.6, 3.1, 2.4), "dark", false)
+			_box(Vector3(0, 1.6, -1.25), Vector3(1.2, 1.2, 0.1), "hazard", false)
+			_arrow(0.1, 3.2)
+			_label(Vector3(0, 3.8, 0), "AUGMENT CONTAINER", 0.0, 64, Color(1.0, 0.8, 0.3), true)
 		_:
 			_arrow(0.1, 2.2)
 			_label(Vector3(0, 5.6, 0), "SECTION IN" if kind == Kind.SECTION_IN else "SECTION OUT", 0.0, 64, Color(0.4, 0.8, 1.0), true)

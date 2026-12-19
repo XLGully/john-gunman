@@ -1,4 +1,6 @@
-# Handover: the minigun co-op shooter (working title AMMO-RICA)
+# Handover: John Gunman
+
+**Current build** - Run Open Studio HQ.cmd in this checkout. See docs/shared-project.md for launch targets, component IDs, audio settings and the Git history split. The older notes below predate the Studio controls.
 
 Written 16 Dec 2026 from the project as it stands on disk. Read this first if you are new, human or Claude. It tells you what the game is, what is built, what is locked, what is still open, and how to run and ship it. It summarises the real sources; when they disagree, the order of precedence is at the end of section 1.
 
@@ -32,7 +34,7 @@ Several older docs still describe superseded ideas: `00-canon.md`, `02-gdd.md`, 
 **4-player co-op PvE horde shooter in Godot 4.** A cliché black-ops anti-terror unit of 80s action heroes hip-fires belt-fed machine guns down CERN's LHC tunnels, mows down hundreds of comical human henchmen, and uncovers a Bond-villain lair hiding a deep-state top-secret project. Kills chain into combos, combos charge a personal aura meter, and a full meter is spent as one cinematic blowout called **Pure Aura**. Everyone plays it 100% sincere.
 
 - **Tagline:** "Big guns, big dudes, big fun."
-- **Working title:** undecided. AMMO-RICA is the front-runner. Others on the shortlist: RPM, DON'T LOOK BACK, SEVERANCE PACKAGE, HENCHPOCALYPSE, MOE DEMDOWN, BULLET HELL YEAH. Never put "aura" in the title (Aura Farmers / Aura Farm already exist).
+- **Title:** John Gunman (#70).
 - **Tone:** straight-faced absurd. The comedy comes from total sincerity. Wakaliwood ("Who Killed Captain Alex") commandos firing with pure conviction is the energy reference.
 
 **Pillars**
@@ -83,9 +85,9 @@ The director's notebook also floats parody archetypes for heroes (a pro wrestler
 
 **The gun: BOAR-60** (an original belt-fed LMG with an M60-style silhouette; the code and tuning still call it `m60`). Source: `/mnt/project-files/boar60-lmg/` in the project files (Blender 5.0 `.blend`, `build_lmg.py`, renders, `README.md`). 972-tri body, skinned 4-bone ammo belt with a `belt_sway` loop, separate casing and flash meshes, 512 px dithered atlas with nearest filtering, sockets for hand, muzzle, eject, belt feed, off-hand and sight. Origin is the pistol grip; barrel points -Z.
 
-**Gun rules (locked):** hipfire only, no ADS ever (#2). Unlimited ammo, no reloads (#3). No spin-up, no heat, no overheat (#7). Fires on the first frame.
+**Gun rules (locked):** hipfire only, no ADS ever (#2). Unlimited ammo, no reloads (#3). Winds up over a burst (#79), no heat, no overheat (#7). Fires on the first frame.
 
-Current numbers (`tuning.json` → `m60`): 600 rpm, 34 damage (one-shots a 30 hp henchman), 3.0° spread, 80 m range, recoil kick 0.02, one casing per round. Bullets pierce 2 extra enemies with 10% falloff (`tuning_ext m60.pierce_count`), because the director wanted to shoot through the man in front. Walking slows to 60% while firing. Ricochet whines play on about 1 in 5 wall hits (Bond-style, synthesised).
+Current numbers (`tuning.json` → `m60`): 250 rpm base climbing to 475 over a burst, 5 damage (6 rounds for a 30 hp henchman, #79), 3.0° spread, 80 m range, recoil kick 0.02, one casing per round. Bullets pierce 2 extra enemies with 10% falloff (`tuning_ext m60.pierce_count`), because the director wanted to shoot through the man in front. Walking slows to 60% while firing. Ricochet whines play on about 1 in 5 wall hits (Bond-style, synthesised).
 
 **Power weapon (MVP):** drum grenade launcher, 6-round drum, bounce grenades, picked up in levels or dropped by captains (25% chance). G swaps to it. Impact mode is not built.
 
@@ -123,7 +125,7 @@ Code: `systems/combo.gd`, `systems/style_actions.gd`, `systems/hype_announcer.gd
   - **Don't look back** (automatic): an explosion within 12 m behind you that you don't turn toward for 1.5 s.
 - **Score per kill** = base (henchman 10, captain 50) × `xN`. Explosive-prop kills ×2, **headshots ×2**.
 - **Combo timer** 3 s, refreshed by kills and landed style actions. A lapse or going down resets to ×1. That reset is the only loss: **no banking** (#8).
-- **Voiced medals** (only medals speak, #32): Wakaliwood "deadly commando" style callouts every 5 kills up to 50 and at ×5, ×10, ×15, ×20. Lines in `data/announcer.json` (SUPA ACTION!, COMMANDO STYLE!, DEADLY COMMANDO! ... MAXIMUM COMMANDO!). "SUPA ACTION!" is kept at the director's explicit request; every other line is original. Played through text-to-speech for now. F3 mutes it.
+- **Voiced medals** (only medals speak, #32): Wakaliwood "deadly commando" style callouts every 5 kills up to 50 and at ×5, ×10, ×15, ×20. Lines in `data/announcer.json` (SUPA ACTION!, COMMANDO STYLE!, DEADLY COMMANDO! ... MAXIMUM COMMANDO!). "SUPA ACTION!" is kept at the director's explicit request; every other line is original. Played through text-to-speech for now. Off by default; Settings or F3 turns it on.
 - **Other medals:** Lost It All (downed on a 100+ streak) is built. Never Ran, Combined Arms, Last Man Standing are designed, not built.
 
 ---
@@ -139,7 +141,6 @@ Code: `systems/aura.gd`, `systems/aura_fx.gd`. Locked by #11, #12, #13, #39.
 - **5 s base**, every kill adds 0.3 s (built in), cap 25 s. A 1.5 s slow-mo intro sits on top (time scale 0.25), then the world runs at 0.7 while the aura owner moves at normal speed.
 - **While active:** ×2 damage, combo frozen, henchmen within 25 m panic (captains and rallied henchmen hold), shades slide on, gold tint, letterbox, particle bursts. Recoil is halved and settles in real time, screen shake ×0.4 (#36). Ends with a shockwave (9 m, 120 damage).
 - **Synchronized aura:** two players activating within 1 s get ×1.25 duration and damage.
-- **Witnessed** (×1.5 / ×2 aura gain when teammates watch you) is implemented, but the director's notebook says **remove it** (not yet done: HUD, tuning and the Witness Protection card).
 - **Proposal, not decided:** aura gives a shield on top of health.
 
 ### Steroids ("juice")
@@ -148,7 +149,7 @@ Code: `systems/juice.gd`. Captains drop steroid pickups (100% drop chance now). 
 
 ### Augments (upgrade cards)
 
-Data: `data/upgrades.json`; code: `upgrades/upgrade_pool.gd`, `autoload/run_state.gd`.
+Data: `data/upgrades.json`; code: `upgrades/upgrade_pool.gd`, `autoload/run_state.gd`. Screen: `ui/augment_deck.gd` (one per local player), `ui/augment_card.gd`, pictograms in `ui/augment_icons.gd`; check it with `tests/card_shots.gd`.
 
 **Pick rules (#35, #36):** after each section, **one pick from 3 offered cards**. Each offered card can be **rerolled once**. If you own a card that can still rank up, one of the three is always a rank-up of it. Cards stack; a card with 3 ranks can be taken three times, and picking an owned card levels it.
 
@@ -174,7 +175,7 @@ Data: `data/upgrades.json`; code: `upgrades/upgrade_pool.gd`, `autoload/run_stat
 | Thick Skin | 15% less damage taken |
 | Extra Strength | Steroids wear off 30% slower; each body stage +5% damage |
 
-The pool also holds 12 older one-rank cards: Momentum, Penetrator Rounds, Incendiary Belt, Explosive Tips, Knockback Rounds, Fast Charge, Deep Reserves, Showman, Overflow, Slow Burn, Witness Protection, Not Today (29 cards in total; Studio HQ's card list is older than the JSON).
+The pool also holds 11 older one-rank cards: Momentum, Penetrator Rounds, Incendiary Belt, Explosive Tips, Knockback Rounds, Fast Charge, Deep Reserves, Showman, Overflow, Slow Burn, Not Today (29 cards in total; Studio HQ's card list is older than the JSON).
 Not built from the notebook: endgame akimbo, laser combos that ramp up, aura catchphrase per hero.
 
 **Co-op gap:** upgrades are applied as one run-wide modifier layer in `Tuning`, not per player. This is the biggest one-player assumption left (see section 13).
@@ -202,12 +203,23 @@ Code: `enemies/henchman.gd` (henchmen and captains), `enemies/ragdoll.gd`, `enem
 
 | Level | Source | Notes |
 |---|---|---|
-| Original: CERN run | `world/level_builder.gd` | Service Tunnel → Beam Pipe with the bridge over the void → Redacted cavern edge |
-| A: The Ring | `world/levels/level_ring.gd` | Service Corridor 7, circular grind rail, The Core |
-| B: The Plaza | `world/levels/level_plaza.gd` | Open plaza, Operations, Cryo Store B, staff canteen, tall rope swings |
-| C: The Collider | `world/levels/level_collider.gd` | The Switchback down to The Detector, General boss |
-| Kit 1-7 | `world/kit/levels/01..07_*.tscn` | CERN entrance, Metro, Laser lab, Gangways and ropes, Grind down, The hollow mountain, Collider chamber (boss) |
-| Kit 8: Full run | `world/kit/levels/08_full_run.tscn` | All seven kit sections joined |
+| 01 CERN entrance | `world/kit/levels/01_cern_entrance.tscn` | Kit level |
+| 02 Underground metro | `world/kit/levels/02_metro.tscn` | Kit level |
+| 03 Laser lab | `world/kit/levels/03_laser_lab.tscn` | Kit level |
+| 04 Gangways and ropes | `world/kit/levels/04_gangways.tscn` | Kit level |
+| 05 Grind down | `world/kit/levels/05_grind_down.tscn` | Kit level |
+| 06 The hollow mountain | `world/kit/levels/06_hollow_mountain.tscn` | Kit level |
+| 07 Collider chamber (boss) | `world/kit/levels/07_collider_chamber.tscn` | Kit level |
+| 08 Full run (all sections joined) | `world/kit/levels/08_full_run.tscn` | 01 to 07 joined |
+| 09 Splash course | `world/kit/levels/09_splash_course.tscn` | Kit level |
+| 10 Magnet shaft | `world/kit/levels/10_magnet_shaft.tscn` | Kit level |
+| 11 Throne room | `world/kit/levels/11_throne_room.tscn` | Kit level |
+| 12 CERN run | `world/level_builder.gd` | Service Tunnel → Beam Pipe with the bridge over the void → Redacted cavern edge |
+| 13 The Ring | `world/levels/level_ring.gd` | Service Corridor 7, circular grind rail, The Core |
+| 14 The Plaza | `world/levels/level_plaza.gd` | Open plaza, Operations, Cryo Store B, staff canteen, tall rope swings |
+| 15 The Collider | `world/levels/level_collider.gd` | The Switchback down to The Detector, General boss |
+
+A level has one number, the same in its file name, the level list and the docs. Kit levels get it from the file name; 12 to 15 are set in `main.gd` `LEVELS`. Titles never contain a number. New levels made in the Level Kit panel take the next free number.
 
 Level rules (locked): medium tunnels with long sightlines and snaking chokepoints (#20), rich interconnected rooms with Death Star corridors and a bridge over a large hole (#25), setting is CERN into a Bond-lair cave (#22).
 
@@ -259,7 +271,6 @@ Code: `ui/hud.gd`. Locked shape (#31): one cluster bottom-left. Bottom to top: a
 - a section showing your weapon and the augments taken
 - health bar top left, with aura giving a shield on top
 - the multiplier changing colour as it climbs, up to flames or lightning
-- remove Witnessed
 - UI concept art to pick an art style
 
 ---
@@ -309,7 +320,7 @@ Plan: ENet listen server (Steam later via GodotSteam), MultiplayerSpawner / Sync
 - Command line: `godot --path godot` (play), `godot --path godot -- --autopilot` (watch the bot play a run).
 
 ### Controls
-WASD walk · Shift sprint · mouse look · LMB hold fire · Q Pure Aura (full meter only) · E tap one-liner / hold cigar · 3 handshake · Space grab rail or rope, again to let go · C or Ctrl knee slide · G grenade launcher · V camera · F1 help · F2 level picker · F3 mute medal voice · F4 hide medal text · F5 restart · F7 hot-reload `tuning.json` · F8 debug-clear a stuck wave · Esc free the mouse.
+WASD walk · Shift sprint · mouse look · LMB hold fire · Q Pure Aura (full meter only) · E tap one-liner / hold cigar · F melee (or 3) · H handshake · Space grab rail or rope, again to let go · C or Ctrl knee slide · G grenade launcher · V camera · F1 help · F2 level picker · F3 voice lines on/off · F4 hide medal text · F5 restart · F7 hot-reload `tuning.json` · F8 debug-clear a stuck wave · Esc pause menu · F6 dev tweaks.
 
 ### Test
 | Test | Command (from the `godot` folder or with `--path godot`) |
@@ -362,7 +373,6 @@ From Studio HQ and `docs/10-open-questions.md`. Nothing is decided until it is l
 | Topic | Question |
 |---|---|
 | Camera | First or third person? (Third is default in the build; keep it swappable) |
-| Title | AMMO-RICA or another from the shortlist |
 | Art | Which rendering direction |
 | Progression | What carries over between runs: unlocks, stat growth or cosmetics? |
 | Run structure | Roguelike or roguelite, with progression unlocking heroes? |
@@ -385,9 +395,8 @@ From Studio HQ and `docs/10-open-questions.md`. Nothing is decided until it is l
 ## 17. Known bugs and gaps
 
 - **Gun clipping:** forearm overlaps the gun up to 3 cm when aiming steeply down; upper arm touches the gun top about 2 cm at the biggest steroid sizes when aiming steeply up. Grenade launcher still clips the arm (needs a real model).
-- **Wave stalls:** rare cases where enemies and the bot can't reach each other (seen on the Original level and The Plaza). F8 clears a stuck wave. Six clean runs in a row after the last fix.
+- **Wave stalls:** rare cases where enemies and the bot can't reach each other (seen on 12 CERN run and 14 The Plaza). F8 clears a stuck wave. Six clean runs in a row after the last fix.
 - **Aura slow-mo is global** (breaks co-op), see section 13.
-- **Witnessed** still in the game although the director wants it removed.
 - **Handshake slow-mo** not implemented; grenade launcher has no impact mode; incendiary has no fire VFX; Slow Burn only adds +1 s.
 - **Cowering** uses a proxy rule (not firing for 4 s during a wave), no cover detection.
 - **Crowds** overlap a little (soft separation, no RVO avoidance).
@@ -404,7 +413,7 @@ From Studio HQ and `docs/10-open-questions.md`. Nothing is decided until it is l
 1. **Playtest the current build by hand** (feel, sound, the new deaths, gun hold, kit levels) and log it in Studio HQ's playtest log.
 2. **Commit the pending work** once nobody is mid-edit, and bring `00-canon.md`, `02-gdd.md` and `godot/README.md` up to date with decisions #31 to #44.
 3. **Close the biggest co-op gaps** before any networking: per-player upgrades (`Player.mods`), then a local-only aura slow-mo.
-4. **Decide the HUD layout** and the steroid stage effects; remove Witnessed if confirmed.
+4. **Decide the HUD layout** and the steroid stage effects.
 5. **Build one level start to finish** from the campaign plan (CERN entrance is the natural opener), with rails and ropes in every room.
 6. **Audio pass:** one heavy-guitar combat loop that lifts in aura, and a mix pass so guns sit right.
 7. **Second primary weapon** (Minigun with spin-up) to prove weapon swapping, with weapon stats split by id in `tuning.json`.

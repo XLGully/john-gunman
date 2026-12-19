@@ -6,16 +6,16 @@ extends Node3D
 ##
 ## World (everyone sees): shield light in the hero's muscle grooves (aura_shield.gdshader),
 ##   a halo and shafts of golden light behind him, rising embers and a glow light,
-##   activation shockwave rings + spark fountain, per-kill spark and confetti bursts with a
+##   activation shockwave rings + spark fountain, per-kill spark bursts with a
 ##   flash, fat glowing tracers, and a full blowout at the end (three staggered rings, a
 ##   circle of spark bursts). Bursts and flash lights come from FxPool, so four auras at
 ##   once share one budget.
 ## Screen (local player only): CanvasLayer + ColorRect shader grade (gold tint,
 ##   saturation boost, vignette, chromatic pulse, shockwave ripple), cinematic letterbox
-##   bars, FOV punch and camera shake on activation, kills and expiry.
+##   bars, FOV punch + camera shake on activation / kill / end.
 ##
 ## Screen FX run in REAL time (ignore Engine.time_scale); world particles run in game
-## time on purpose so sparks and confetti hang in the slow-mo.
+## time on purpose so sparks hang in the slow-mo.
 ## TODO(co-op): remote players get the world FX only; their own screen grade and
 ## slow-mo compensation land with networking (see Aura header).
 
@@ -88,7 +88,6 @@ var _shake := 0.0
 var _letterbox := 0.0
 var _wave := -1.0
 var _t := 0.0
-var _base_fov := 75.0
 var _cam_dirty := false
 var _tracer_hooked := false
 
@@ -119,7 +118,6 @@ func _ready() -> void:
 	_build_world_fx()
 	if player != null and player.is_local:
 		_build_screen_fx()
-		_base_fov = player.camera.fov
 	Events.aura_activated.connect(_on_aura_activated)
 	Events.aura_ended.connect(_on_aura_ended)
 	Events.enemy_killed.connect(_on_enemy_killed)
@@ -210,7 +208,6 @@ func _build_screen_fx() -> void:
 	_bar_top = _make_bar(true)
 	_bar_bottom = _make_bar(false)
 
-
 func _make_bar(top: bool) -> ColorRect:
 	var b := ColorRect.new()
 	b.color = Color.BLACK
@@ -284,12 +281,12 @@ func _update_screen() -> void:
 		return
 	var punch := _fov_punch + FOV_SUSTAIN * _intensity
 	if punch > 0.01 or _shake > 0.001:
-		cam.fov = _base_fov + punch
+		cam.fov = player.base_fov + punch
 		cam.h_offset = randf_range(-1.0, 1.0) * _shake
 		cam.v_offset = randf_range(-1.0, 1.0) * _shake
 		_cam_dirty = true
 	elif _cam_dirty:
-		cam.fov = _base_fov
+		cam.fov = player.base_fov
 		cam.h_offset = 0.0
 		cam.v_offset = 0.0
 		_cam_dirty = false
@@ -307,7 +304,7 @@ func _on_aura_activated(p: Node, _synced: bool) -> void:
 	_spawn_ring(at + Vector3.UP * 1.0, Tuning.get_float("aura.panic_radius_m") * 0.6, HOT, RING_TIME_S)
 	_spawn_ring(at + Vector3.UP * 0.4, Tuning.get_float("aura.panic_radius_m") * 0.8, HOT, RING_TIME_S * 1.2, 0.14)
 	for h: float in [0.4, 1.2, 2.0]:  # a fountain of sparks
-		_spawn_burst(at + Vector3.UP * h, 1.3, true)
+		_spawn_burst(at + Vector3.UP * h, 1.3)
 	_hook_tracers(true)
 	if _screen != null:
 		_run_wave()
@@ -325,10 +322,10 @@ func _on_aura_ended(p: Node) -> void:
 	_spawn_ring(at + Vector3.UP * 0.2, r, HOT, RING_TIME_S)
 	_spawn_ring(at + Vector3.UP * 1.2, r * 1.6, GOLD, RING_TIME_S * 1.6)
 	_spawn_ring(at + Vector3.UP * 0.5, r * 1.3, HOT, RING_TIME_S * 1.2, 0.12)
-	_spawn_burst(at + Vector3.UP * 1.0, 1.6, true)
+	_spawn_burst(at + Vector3.UP * 1.0, 1.6)
 	for i in range(BLOWOUT_POINTS):  # the blast front lights up all round the hero
 		var a := TAU * float(i) / float(BLOWOUT_POINTS)
-		_spawn_burst(at + Vector3(cos(a) * r * 0.5, 0.6, sin(a) * r * 0.5), 1.0, false)
+		_spawn_burst(at + Vector3(cos(a) * r * 0.5, 0.6, sin(a) * r * 0.5), 1.0)
 	if _screen != null:
 		_run_wave()
 
@@ -336,7 +333,7 @@ func _on_aura_ended(p: Node) -> void:
 func _on_enemy_killed(enemy: Node3D, killer: Node, is_captain: bool, _cause: String) -> void:
 	if killer != player or not player.aura.is_active() or enemy == null:
 		return
-	_spawn_burst(enemy.global_position + Vector3.UP * 1.0, 1.4 if is_captain else 1.0, is_captain)
+	_spawn_burst(enemy.global_position + Vector3.UP * 1.0, 1.4 if is_captain else 1.0)
 	_pulse = maxf(_pulse, PULSE_KILL_CAPTAIN if is_captain else PULSE_KILL)
 	var calm := Tuning.get_float("feel.aura_shake_mult")
 	_fov_punch = minf(_fov_punch + FOV_PUNCH_KILL * calm * (2.5 if is_captain else 1.0), FOV_PUNCH_MAX)
@@ -380,14 +377,13 @@ func _spawn_ring(at: Vector3, radius: float, color: Color, time_s: float, delay_
 	tw.tween_callback(ring.queue_free)
 
 
-## Kill burst: hot sparks + confetti + a flash. Game time: it hangs in the slow-mo.
-func _spawn_burst(at: Vector3, size: float, big: bool) -> void:
+## Kill burst: hot sparks + a flash. Game time: it hangs in the slow-mo.
+func _spawn_burst(at: Vector3, size: float) -> void:
 	var pool := FxPool.of(self)
 	if pool == null:
 		return
 	pool.burst(FxPool.Kind.POP, at, Vector3.UP, GOLD, 1.6 * size)
 	pool.burst(FxPool.Kind.AURA_SPARK, at, Vector3.UP, HOT, size)
-	pool.burst(FxPool.Kind.CONFETTI, at, Vector3.UP, Color.WHITE, size * (1.15 if big else 0.9))
 	pool.flash(at, GOLD, minf(6.0 * size, 7.0), 4.0 * size, 0.3)
 
 
@@ -399,7 +395,6 @@ func _run_wave() -> void:
 	tw.tween_property(self, "_wave", -1.0, 0.0)
 
 
-# ------------------------------------------------------------------ fat tracers
 func _hook_tracers(on: bool) -> void:
 	if not is_inside_tree() or on == _tracer_hooked:
 		return

@@ -32,3 +32,7 @@
 
 - Made with **Godot Engine** 4.5.1 (https://godotengine.org), MIT licence, https://godotengine.org/license
   Copyright (c) 2014-present Godot Engine contributors. Copyright (c) 2007-2014 Juan Linietsky, Ariel Manzur.
+
+## HUD font
+
+Audiowide, copyright (c) 2012 Brian J. Bonislawsky DBA Astigmatic (AOETI). SIL Open Font License 1.1, full text in `godot/ui/hud_art/Audiowide-OFL.txt`.

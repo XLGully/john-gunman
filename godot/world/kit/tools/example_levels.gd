@@ -90,6 +90,11 @@ func _door(pos: Vector3, out: Vector3, fight: int) -> void:
 	_put("enemy_door", pos, out, {"section": fight})
 
 
+## Small green steroid crate, its label facing `face`.
+func _dose(pos: Vector3, face: Vector3) -> void:
+	_put("steroid_crate", pos, face)
+
+
 func _zone(pos: Vector3, dir: Vector3, fight: int, title: String, henchmen: Array, captains: Array, size: Vector3 = Vector3(8, 4, 2)) -> void:
 	_put("wave_zone", pos, dir, {"section": fight, "zone_name": title, "henchmen": PackedInt32Array(henchmen),
 		"captains": PackedInt32Array(captains), "zone_size": size})
@@ -111,7 +116,7 @@ func _across(id: String, p: KitPiece, at: int, fight: int) -> void:
 
 # ------------------------------------------------------------------ 1
 func _cern_entrance() -> void:
-	_begin("1: CERN entrance", "The heli is leaving without you. Good. Go in through the front door.")
+	_begin("CERN entrance", "The heli is leaving without you. Good. Go in through the front door.")
 	var ext := {"look": 3}
 	var plaza := _put("plaza", Vector3.ZERO, N, {"width": 8, "depth": 8})
 	_put("helipad", Vector3(-8, 0, -8))
@@ -128,6 +133,7 @@ func _cern_entrance() -> void:
 	for x: float in [-11.0, 11.0]:
 		_door(Vector3(x, 0, -32), S, 1)
 		_door(Vector3(signf(x) * 16.0, 0, -22), Vector3(-signf(x), 0, 0), 1)
+	_dose(Vector3(14, 0, -12), W)
 	_across("blast_door", plaza, 1, 1)
 	var hall := _join("room", plaza, 1, {"width": 7, "depth": 5, "height": 8, "look": 5})
 	var o := Vector3(0, 0, -32)
@@ -142,6 +148,7 @@ func _cern_entrance() -> void:
 	_zone(o + Vector3(0, 0, -3.5), N, 2, "RECEPTION", [14, 18], [1, 1], Vector3(28, 4, 2))
 	for p: Array in [[Vector3(-14, 0, -5), E], [Vector3(14, 0, -5), W], [Vector3(-14, 0, -15), E], [Vector3(14, 0, -15), W], [Vector3(9, 0, -20), S], [Vector3(-9, 0, -20), S]]:
 		_door(o + (p[0] as Vector3), p[1], 2)
+	_dose(o + Vector3(12.5, 0, -2), W)
 	_across("blast_door", hall, 1, 2)
 	var t := _join("tunnel", hall, 1, {"cells": 3, "look": 3})
 	var dome := _join("dome", t, 1)
@@ -162,7 +169,7 @@ func _cern_entrance() -> void:
 
 # ------------------------------------------------------------------ 2
 func _metro() -> void:
-	_begin("2: Underground metro", "Mind the gap. Mind the henchmen. Mostly the henchmen.")
+	_begin("Underground metro", "Mind the gap. Mind the henchmen. Mostly the henchmen.")
 	var t0 := _put("metro_tunnel", Vector3.ZERO, N, {"cells": 4})
 	_put("player_start", Vector3(0, 0.1, -3))
 	var a := _join("station", t0, 1, {"cells": 8})
@@ -173,6 +180,7 @@ func _metro() -> void:
 			_door(Vector3(s * 10, 1, z), Vector3(-s, 0, 0), 1)
 		_put("crates", Vector3(s * 7.5, 1, -23), E)
 		_put("element_cell", Vector3(s * 5.5, 1, -37))
+	_dose(Vector3(9, 1, -20), W)
 	_across("blast_door", a, 1, 1)
 	var t1 := _join("metro_tunnel", a, 1, {"cells": 3, "lhc_pipe": true})
 	var c := _join("corner_left", t1, 1, {"look": 1})
@@ -185,6 +193,7 @@ func _metro() -> void:
 			_door(b.to_global(Vector3(s * 10, 1, z)), b.global_basis * Vector3(-s, 0, 0), 2)
 		_put("gas_tank", b.to_global(Vector3(s * 8, 1, -22)), W)
 		_put("crates", b.to_global(Vector3(s * 2.2, 0, -14 - s * 4)), N)
+	_dose(b.to_global(Vector3(-9, 1, -24.5)), b.global_basis * E)
 	_across("blast_door", b, 1, 2)
 	var last := _join("metro_tunnel", b, 1, {"cells": 2})
 	_ends(last, 1)
@@ -193,7 +202,7 @@ func _metro() -> void:
 
 # ------------------------------------------------------------------ 3
 func _laser_lab() -> void:
-	_begin("3: Laser lab", "Anything glowing red is at neck height. C to knee slide.")
+	_begin("Laser lab", "Anything glowing red is at neck height. C to knee slide.")
 	var c0 := _put("white_corridor", Vector3.ZERO, N, {"cells": 8})
 	_put("player_start", Vector3(0, 0, -3))
 	_zone(Vector3(0, 0, -7), N, 1, "CLEAN CORRIDOR", [10, 14], [0, 1])
@@ -205,6 +214,7 @@ func _laser_lab() -> void:
 	for s: float in [-1.0, 1.0]:
 		_door(Vector3(s * 10, 0, -38), Vector3(-s, 0, 0), 1)
 		_door(Vector3(s * 7.5, 0, -44), S, 1)
+	_dose(Vector3(-8.5, 0, -42), E)
 	_across("blast_door", room0, 1, 1)
 	var lz := _join("white_corridor", room0, 1, {"cells": 7})
 	for z: float in [-8.0, -16.0, -24.0]:
@@ -223,6 +233,7 @@ func _laser_lab() -> void:
 		var g := _put("gantry", o + Vector3(s * 14, 4, -8), N, {"cells": 4, "legs": 4})
 		_door(o + Vector3(s * 16, 4, -14), Vector3(-s, 0, 0), 2)
 		_join("stairs", g, 0, {}, 1)
+	_dose(o + Vector3(14.5, 0, -26.8), W)
 	_across("breach_door", lab, 1, 2)
 	var bz := _join("tunnel", lab, 1, {"cells": 5})
 	for z: float in [-6.0, -14.0]:
@@ -237,7 +248,7 @@ func _laser_lab() -> void:
 
 # ------------------------------------------------------------------ 4
 func _gangways() -> void:
-	_begin("4: Gangways and ropes", "SPACE grabs a rope or a railing. Do not look down. It will look back.")
+	_begin("Gangways and ropes", "SPACE grabs a rope or a railing. Do not look down. It will look back.")
 	var t := _put("tunnel", Vector3.ZERO, N, {"cells": 3})
 	_put("player_start", Vector3(0, 0, -3))
 	var r := _join("pit_room", t, 1, {"width": 6, "depth": 12, "height": 20, "pit_start": 4, "pit_cells": 4})
@@ -266,6 +277,8 @@ func _gangways() -> void:
 		_door(o + Vector3(s * 12, 0, -42), Vector3(-s, 0, 0), 1)
 		_door(o + Vector3(s * 12, 4, -34), Vector3(-s, 0, 0), 1)
 		_door(o + Vector3(s * 8, 0, -48), S, 1)
+	_dose(o + Vector3(-3.2, 8, -1.0), E)
+	_dose(o + Vector3(5.4, 0, -46.8), S)
 	_across("blast_door", r, 1, 1)
 	var last := _join("tunnel", r, 1, {"cells": 2})
 	_ends(last, 1)
@@ -274,7 +287,7 @@ func _gangways() -> void:
 
 # ------------------------------------------------------------------ 5
 func _grind_stairs() -> void:
-	_begin("5: Grind down", "Hop on the handrail with SPACE. Keep shooting.")
+	_begin("Grind down", "Hop on the handrail with SPACE. Keep shooting.")
 	var h := _put("hex_hall", Vector3.ZERO, N, {"cells": 10})
 	_put("player_start", Vector3(0, 0.1, -3))
 	var top := _join("room", h, 1, {"width": 5, "depth": 4, "height": 8, "look": 4})
@@ -284,6 +297,7 @@ func _grind_stairs() -> void:
 		_door(o + Vector3(s * 10, 0, -5), Vector3(-s, 0, 0), 1)
 		_door(o + Vector3(s * 10, 0, -12), Vector3(-s, 0, 0), 1)
 		_put("cryo_tank", o + Vector3(s * 8, 0, -14.5))
+	_dose(o + Vector3(8.8, 0, -2), W)
 	_across("blast_door", top, 1, 1)
 	var st := _join("tunnel_stairs", top, 1, {"units": 8, "look": 4})
 	var bottom := _join("room", st, 1, {"width": 8, "depth": 8, "height": 12, "look": 4})
@@ -300,6 +314,7 @@ func _grind_stairs() -> void:
 		_put("pipe_stack", o + Vector3(s * 5, 0, -22), E)
 	for p: Vector3 in [Vector3(0, 0, -14), Vector3(0.9, 0, -14.6), Vector3(-0.8, 0, -14.8), Vector3(9, 0, -26)]:
 		_put("element_cell", o + p)
+	_dose(o + Vector3(-14, 0, -29), E)
 	_across("blast_door", bottom, 1, 2)
 	var last := _join("collider_tunnel", bottom, 1, {"cells": 2})
 	_ends(last, 1)
@@ -308,7 +323,7 @@ func _grind_stairs() -> void:
 
 # ------------------------------------------------------------------ 6
 func _caverns() -> void:
-	_begin("6: The hollow mountain", "Somebody paid for all this rock to be somewhere else.")
+	_begin("The hollow mountain", "Somebody paid for all this rock to be somewhere else.")
 	var cave := {"look": 2}
 	var t0 := _put("cave_tunnel", Vector3.ZERO, N, {"cells": 3})
 	_put("player_start", Vector3(0, 0.1, -3))
@@ -323,6 +338,7 @@ func _caverns() -> void:
 		_put("crystals", o + Vector3(s * 9, 0, -21))
 	_put("element_cell", o + Vector3(1.5, 0, -13))
 	_put("gas_tank", o + Vector3(-5, 0, -17))
+	_dose(o + Vector3(9.6, 0, -4), W)
 	_across("blast_door", ch, 1, 1)
 	var t1 := _join("cave_tunnel", ch, 1, {"cells": 2})
 	var c := _join("corner_right", t1, 1, cave)
@@ -357,6 +373,7 @@ func _caverns() -> void:
 	_put("element_cell", at.call(Vector3(0, 0, -28)))
 	_put("element_cell", at.call(Vector3(0.9, 0, -28.6)))
 	_zone(at.call(Vector3(0, 0, -5)), dir.call(N), 2, "THE HOLLOW MOUNTAIN", [24, 32, 40], [1, 2, 3], Vector3(28, 4, 2))
+	_dose(at.call(Vector3(17, 0, -41)), dir.call(W))
 	_across("blast_door", cav, 1, 2)
 	var last := _join("cave_tunnel", cav, 1, {"cells": 3})
 	_ends(last, 1)
@@ -365,7 +382,7 @@ func _caverns() -> void:
 
 # ------------------------------------------------------------------ 7
 func _collider_chamber() -> void:
-	_begin("7: Collider chamber (boss)", "That is the beam. Do not stand in the beam. Make HIM stand in the beam.")
+	_begin("Collider chamber (boss)", "That is the beam. Do not stand in the beam. Make HIM stand in the beam.")
 	var h := _put("hex_hall", Vector3.ZERO, N, {"cells": 6})
 	_put("player_start", Vector3(0, 0.1, -3))
 	var r := _join("room", h, 1, {"width": 10, "depth": 12, "height": 18, "look": 4})
@@ -395,13 +412,17 @@ func _collider_chamber() -> void:
 	_put("gantry", o + Vector3(-20, 6, -46), E, {"cells": 10, "legs": 6})
 	_put("boss_start", o + Vector3(0, 2, -28), S)
 	_zone(o + Vector3(0, 0, -3), N, 1, "COLLIDER CHAMBER", [24, 32, 40], [1, 2, 3], Vector3(40, 4, 2))
-	_ends(null, 0)
+	_dose(o + Vector3(-17, 0, -3.5), E)
+	_dose(o + Vector3(17, 0, -45), W)
+	_across("blast_door", r, 1, 1)
+	var last := _join("tunnel", r, 1, {"cells": 3, "look": 4})
+	_ends(last, 1)
 	_finish("07_collider_chamber.tscn")
 
 
 # ------------------------------------------------------------------ all of them, joined
 func _full_run() -> void:
-	_begin("8: Full run (all sections joined)", "From the front door to the beam. Try to look good doing it.")
+	_begin("Full run (all sections joined)", "From the front door to the beam. Try to look good doing it.")
 	var prev: KitSection = null
 	for f: String in ["01_cern_entrance", "02_metro", "03_laser_lab", "04_gangways", "05_grind_down", "06_hollow_mountain", "07_collider_chamber"]:
 		var s := (load(KitLevel.DIR.path_join(f + ".tscn")) as PackedScene).instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as KitSection
@@ -416,7 +437,7 @@ func _full_run() -> void:
 
 # ------------------------------------------------------------------ 9
 func _splash_course() -> void:
-	_begin("9: Splash course", "Staff fitness course. Slide under the arms. Do not get wet.")
+	_begin("Splash course", "Staff fitness course. Slide under the arms. Do not get wet.")
 	var crater := _put("room", Vector3.ZERO, N, {"width": 14, "depth": 20, "height": 14, "look": 2, "ceiling": false, "pit_start": 3, "pit_cells": 14})
 	_put("player_start", Vector3(0, 0, -4))
 	_put("water", Vector3(0, -2.5, -40), N, {"width": 14, "depth": 14})
@@ -454,6 +475,8 @@ func _splash_course() -> void:
 	_zone(Vector3(0, 0, -24), N, 1, "THE SPINNER", [10, 14], [0, 1], Vector3(16, 4, 16))
 	_put("checkpoint", Vector3(0, 0, -35.5), N, {"section": 2})
 	_zone(Vector3(0, -2, -56), N, 2, "THE PLANK", [14, 18], [1, 1], Vector3(56, 8, 48))
+	_dose(Vector3(20.5, 0, -40), W)
+	_dose(Vector3(-15, 0, -77), S)
 	_across("blast_door", crater, 1, 2)
 	var last := _join("cave_tunnel", crater, 1, {"cells": 2})
 	_ends(last, 1)
@@ -462,7 +485,7 @@ func _splash_course() -> void:
 
 # ------------------------------------------------------------------ 10
 func _swing_shaft() -> void:
-	_begin("10: Magnet shaft", "Swing. Grind. Swing. The floor is a rumour.")
+	_begin("Magnet shaft", "Swing. Grind. Swing. The floor is a rumour.")
 	var sh := {"look": 6}
 	var t := _put("tunnel", Vector3.ZERO, N, {"cells": 2, "look": 6})
 	_put("player_start", Vector3(0, 0, -3))
@@ -498,6 +521,8 @@ func _swing_shaft() -> void:
 		_door(o + Vector3(s * 10, 0, -88), S, 2)
 	_put("element_cell", o + Vector3(13, 0, -22))
 	_put("element_cell", o + Vector3(6, 0, -86))
+	_dose(o + Vector3(13.5, 0, -5), W)
+	_dose(o + Vector3(-13.5, 0, -85), E)
 	_across("blast_door", r, 1, 2)
 	var last := _join("tunnel", r, 1, {"cells": 2, "look": 6})
 	_ends(last, 1)
@@ -506,7 +531,7 @@ func _swing_shaft() -> void:
 
 # ------------------------------------------------------------------ 11
 func _throne_room() -> void:
-	_begin("11: Throne room", "He has a throne. In a research facility. Ruin it.")
+	_begin("Throne room", "He has a throne. In a research facility. Ruin it.")
 	var h := _put("hex_hall", Vector3.ZERO, N, {"cells": 7})
 	_put("player_start", Vector3(0, 0.1, -3))
 	var hall := _join("throne_hall", h, 1)
@@ -521,6 +546,8 @@ func _throne_room() -> void:
 		_put("element_cell", o + Vector3(s * 20.5, 0, -24))
 		_put("cryo_tank", o + Vector3(s * 20, 0, -38))
 		_put("element_cell", o + Vector3(s * 13.5, 0, -47))
+	_dose(o + Vector3(21.5, 4, -2.5), W)
+	_dose(o + Vector3(-21, 0, -44), E)
 	_across("blast_door", hall, 1, 1)
 	_across("blast_door", hall, 2, 1)
 	var last := _join("tunnel", hall, 2, {"cells": 2, "look": 7})

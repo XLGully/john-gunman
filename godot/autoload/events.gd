@@ -11,6 +11,9 @@ signal enemy_killed(enemy: Node3D, killer: Node, is_captain: bool, cause: String
 signal headshot(player: Node, enemy: Node3D, killed: bool)
 @warning_ignore("unused_signal")
 signal explosion(position: Vector3, radius: float, instigator: Node)
+## Hard landing. share = part of a health bar it cost; clean = a timed knee slide saved him.
+@warning_ignore("unused_signal")
+signal landed(player: Node, impact_mps: float, share: float, clean: bool)
 @warning_ignore("unused_signal")
 signal player_downed(player: Node)
 @warning_ignore("unused_signal")
@@ -40,7 +43,6 @@ signal aura_activated(player: Node, synced: bool)
 @warning_ignore("unused_signal")
 signal aura_ended(player: Node)
 @warning_ignore("unused_signal")
-signal juice_rank_changed(player: Node, rank_index: int, up: bool)
 signal juice_stage_changed(player: Node, stage: int, up: bool)
 @warning_ignore("unused_signal")
 signal medal_earned(player: Node, medal: String, big: bool)
@@ -58,8 +60,17 @@ signal upgrade_offered(cards: Array)
 signal upgrade_picked(card_id: String)
 @warning_ignore("unused_signal")
 signal run_completed
+## A player has the end-of-level augment container open in front of him.
+@warning_ignore("unused_signal")
+signal augment_container_opened(player: Node)
+## A player took his dose from a green crate; mass = what he gained.
+@warning_ignore("unused_signal")
+signal steroid_crate_taken(player: Node, mass: float)
 
 # --- presentation ---
+## A preference changed (Settings). seat = local seat 0-3, or -1 for the whole PC.
+@warning_ignore("unused_signal")
+signal settings_changed(seat: int, key: String)
 ## player == null means "everyone" (PA announcements, section titles).
 @warning_ignore("unused_signal")
 signal hud_message(player: Node, text: String, seconds: float)

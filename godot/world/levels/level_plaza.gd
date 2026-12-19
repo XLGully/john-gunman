@@ -271,7 +271,11 @@ func _build_plaza() -> void:
 		# rock fill between buildings and round the landings (no hidden pockets)
 		_box(geo, Vector3(10.5 * sx, 8, -189), Vector3(3, 16, 22), _m_rock)
 		_box(geo, Vector3(32.5 * sx, 8, -189), Vector3(5, 16, 22), _m_rock)
-	_box(geo, Vector3(0, 5.5, -189), Vector3(18, 11, 22), _m_concrete)
+	# the centre building is hollow at the bottom: the augment vault behind the final door
+	for sx: float in [-1.0, 1.0]:
+		_box(geo, Vector3(6.75 * sx, 5.5, -189), Vector3(4.5, 11, 22), _m_concrete)
+	_box(geo, Vector3(0, 8.75, -189), Vector3(9, 4.5, 22), _m_concrete)
+	_box(geo, Vector3(0, 3.25, -194.25), Vector3(9, 6.5, 11.5), _m_concrete)
 	var dome := MeshInstance3D.new()
 	var sm := SphereMesh.new()
 	sm.radius = 8.5
@@ -386,9 +390,9 @@ func _build_plaza() -> void:
 	reveal_label.pixel_size = 0.008
 	reveal_label.outline_size = 10
 	reveal_label.modulate = Color(0.4, 1.0, 0.45)
-	reveal_label.position = Vector3(0, 3, -178.2)
 	reveal_label.visible = false
 	add_child(reveal_label)
+	_vault(Vector3(0, 0, -178), Vector3(8, 6, 10), Vector3(8, 6, 0.6), false)
 	sections.append({
 		"name": S3_NAME,
 		"pa_line": "PA: Welcome to the plaza. Every window is a henchman. Every henchman is a window... of opportunity.",
@@ -423,7 +427,7 @@ func reveal() -> void:
 		tw.tween_property(final_door, "position:y", final_door.position.y - 6.5, 3.0).set_trans(Tween.TRANS_SINE)
 	if reveal_label != null:
 		reveal_label.visible = true
-	_light(Vector3(0, 3, -180), Color(0.3, 1.0, 0.4), 3.0, 14.0)
+	_light(Vector3(0, 3, -180), Color(1.0, 0.8, 0.45), 2.0, 14.0)
 
 
 # =========================================================== plaza helpers

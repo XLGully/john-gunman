@@ -13,7 +13,7 @@ extends Node3D
 ## Distance is measured to the nearest LOCAL player's camera, so splitscreen works too.
 ## Sizes, counts and colours are presentation constants, not gameplay numbers.
 
-enum Kind { SPARK, DUST, POP, BLOOD, DROPS, GORE, CHUNK, MIST, DEBRIS, SMOKE, AURA_SPARK, CONFETTI }
+enum Kind { SPARK, DUST, POP, BLOOD, DROPS, GORE, CHUNK, MIST, DEBRIS, SMOKE, AURA_SPARK }
 enum Look { SOLID, GLOW, FLARE, PUFF }
 
 const STEAL_M := 16.0
@@ -21,7 +21,7 @@ const MAX_LIGHTS := 6
 const LIGHT_FAR_M := 45.0
 const MAX_BLASTS := 12
 const MAX_HOLES := 160
-const CONFETTI_COLORS := [Color(1.0, 0.2, 0.3), Color(0.2, 0.8, 1.0), Color(1.0, 0.85, 0.1), Color(0.4, 1.0, 0.35), Color(0.85, 0.35, 1.0), Color(1, 1, 1)]
+
 
 # cap = most alive at once, far = draw distance (m), n = particles per burst,
 # size / speed = random range, grav = downward pull, damp = drag.
@@ -37,7 +37,6 @@ const KINDS: Dictionary = {
 	Kind.DEBRIS: {"cap": 8, "far": 50.0, "n": 18, "life": 0.6, "size": Vector2(0.08, 0.2), "speed": Vector2(7.0, 16.0), "spread": 75.0, "grav": 22.0, "damp": 1.0, "look": Look.SOLID},
 	Kind.SMOKE: {"cap": 6, "far": 32.0, "n": 6, "life": 0.65, "size": Vector2(1.0, 1.7), "speed": Vector2(1.0, 2.6), "spread": 70.0, "grav": -1.5, "damp": 2.5, "look": Look.PUFF},
 	Kind.AURA_SPARK: {"cap": 14, "far": 60.0, "n": 26, "life": 0.6, "size": Vector2(1.0, 2.2), "speed": Vector2(6.0, 14.0), "spread": 180.0, "grav": 12.0, "damp": 3.0, "look": Look.GLOW},
-	Kind.CONFETTI: {"cap": 10, "far": 30.0, "n": 24, "life": 1.3, "size": Vector2(0.8, 1.2), "speed": Vector2(3.5, 8.0), "spread": 70.0, "grav": 5.0, "damp": 2.0, "look": Look.SOLID},
 }
 
 static var _inst: FxPool = null
@@ -211,22 +210,10 @@ func _make_burst(kind: Kind, c: Dictionary) -> CPUParticles3D:
 			fade.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 1), Color(1, 1, 1, 0)])
 			p.color_ramp = fade
 		_:
-			p.mesh = _mesh("confetti" if kind == Kind.CONFETTI else "cube")
+			p.mesh = _mesh("cube")
 			p.angle_min = 0.0
 			p.angle_max = 360.0
-			p.particle_flag_rotate_y = kind == Kind.CONFETTI
 			p.scale_amount_curve = _shrink
-	if kind == Kind.CONFETTI:
-		p.angular_velocity_min = -720.0
-		p.angular_velocity_max = 720.0
-		var ramp := Gradient.new()
-		ramp.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CONSTANT
-		var offsets := PackedFloat32Array()
-		for i in range(CONFETTI_COLORS.size()):
-			offsets.append(float(i) / float(CONFETTI_COLORS.size()))
-		ramp.offsets = offsets
-		ramp.colors = PackedColorArray(CONFETTI_COLORS)
-		p.color_initial_ramp = ramp
 	p.finished.connect(p.hide)
 	add_child(p)
 	return p
@@ -324,7 +311,7 @@ func _mesh(id: String) -> Mesh:
 			_meshes[id] = QuadMesh.new()
 		else:
 			var b := BoxMesh.new()
-			b.size = {"streak": Vector3(0.022, 0.2, 0.022), "confetti": Vector3(0.14, 0.015, 0.09)}.get(id, Vector3.ONE)
+			b.size = {"streak": Vector3(0.022, 0.2, 0.022)}.get(id, Vector3.ONE)
 			_meshes[id] = b
 	return _meshes[id]
 
